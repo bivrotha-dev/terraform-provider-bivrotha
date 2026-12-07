@@ -2,12 +2,12 @@
 page_title: "bivrotha_schema Resource - bivrotha"
 subcategory: ""
 description: |-
-  An event schema. Each change publishes a new version. The API has no delete, so `terraform destroy` only removes it from state.
+  An event schema. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings.
 ---
 
 # bivrotha_schema (Resource)
 
-An event schema. Each change publishes a new version. The API has no delete, so `terraform destroy` only removes it from state.
+An event schema. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings.
 
 API: PUT `/api/v1/schemas`, GET `/api/v1/schemas?event=`.
 

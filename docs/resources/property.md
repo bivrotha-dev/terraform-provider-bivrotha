@@ -2,12 +2,12 @@
 page_title: "bivrotha_property Resource - bivrotha"
 subcategory: ""
 description: |-
-  A property (site or app). The API has no update or delete for properties: every change forces a new property, and `terraform destroy` only removes it from state.
+  A property (site or app). `niche_node`, `sharing_mode` and `environment` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
 ---
 
 # bivrotha_property (Resource)
 
-A property (site or app). The API has no update or delete for properties: every change forces a new property, and `terraform destroy` only removes it from state.
+A property (site or app). `niche_node`, `sharing_mode` and `environment` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
 
 API: POST/GET `/api/v1/properties`.
 

@@ -74,6 +74,14 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(200, row)
+	case kind == "schemas" && r.Method == http.MethodDelete:
+		name := r.URL.Query().Get("event")
+		if rows[name] == nil {
+			reply(404, map[string]any{"error": "not_found"})
+			return
+		}
+		delete(rows, name)
+		reply(200, map[string]any{"versionsDeleted": 1})
 	case kind == "schemas" && r.Method == http.MethodPut:
 		name := body["eventName"].(string)
 		v := 1.0
@@ -245,9 +253,14 @@ func TestProperty(t *testing.T) {
 	if _, ok := h.read(st); !ok {
 		t.Fatal("property vanished")
 	}
-	h.del(st) // no API call, state only
-	if f.calls[len(f.calls)-1] != "GET properties" {
-		t.Fatalf("delete must not call the API: %v", f.calls)
+	m.Environment, m.NicheNode = s("dev"), types.StringNull()
+	st = h.update(st, m)
+	if got := get[propertyModel](t, st); got.Environment.ValueString() != "dev" || !got.NicheNode.IsNull() || got.ID != m.ID {
+		t.Fatalf("update: %+v", got)
+	}
+	h.del(st)
+	if _, ok := h.read(st); ok || f.calls[len(f.calls)-2] != "DELETE properties/"+m.ID.ValueString() {
+		t.Fatalf("not deleted: %v", f.calls)
 	}
 }
 
@@ -345,10 +358,9 @@ func TestSchema(t *testing.T) {
 	if get[schemaModel](t, st).Version.ValueInt64() != 2 {
 		t.Fatal("update did not publish a version")
 	}
-	n := len(f.calls)
 	h.del(st)
-	if len(f.calls) != n {
-		t.Fatal("schema delete must not call the API")
+	if _, ok := h.read(st); ok || f.calls[len(f.calls)-2] != "DELETE schemas" {
+		t.Fatalf("not deleted: %v", f.calls)
 	}
 }
 

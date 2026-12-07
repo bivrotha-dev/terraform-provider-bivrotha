@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"errors"
 	"context"
 	"net/http"
 	"net/url"
@@ -12,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// PUT /schemas (upsert, appends a version) and GET /schemas?event=; the API has no delete.
+// PUT /schemas (upsert, appends a version), GET and DELETE /schemas?event=.
 type schemaResource struct{ base }
 
 type schemaModel struct {
@@ -32,7 +33,7 @@ func (r *schemaResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "An event schema. Each change publishes a new version. The API has no delete, so destroy only removes it from state.",
+		Description: "An event schema. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings.",
 		Attributes: map[string]schema.Attribute{
 			"id":              computedStr("Same as event_name."),
 			"event_name":      schema.StringAttribute{Required: true, Description: "Event name (snake/dot case).", PlanModifiers: replaceStr()},
@@ -121,8 +122,18 @@ func (r *schemaResource) Read(ctx context.Context, req resource.ReadRequest, res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
-func (r *schemaResource) Delete(_ context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
-	resp.Diagnostics.AddWarning("Schema not deleted", "The Bivrotha API has no delete for schemas; it was removed from Terraform state only.")
+func (r *schemaResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var m schemaModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// Removes every version of the event's schema and its mappings.
+	err := r.c.Do(ctx, http.MethodDelete, "schemas", url.Values{"event": {m.EventName.ValueString()}}, nil, nil)
+	var ae *APIError
+	if err != nil && !(errors.As(err, &ae) && ae.Status == http.StatusNotFound) {
+		resp.Diagnostics.AddError("Delete schema failed", err.Error())
+	}
 }
 
 func (r *schemaResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

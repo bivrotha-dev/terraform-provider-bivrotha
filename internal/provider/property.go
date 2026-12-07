@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// The API has POST/GET /api/v1/properties only: no update and no delete route.
+// POST/GET /api/v1/properties, PUT/DELETE /api/v1/properties/{id}. Delete is refused (409) while live API keys point at it.
 type propertyResource struct{ base }
 
 type propertyModel struct {
@@ -45,13 +45,13 @@ func replaceStr() []planmodifier.String {
 
 func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A property (site or app). The API cannot update or delete properties: every change forces a new property, and destroy only removes it from state.",
+		Description: "A property (site or app). niche_node, sharing_mode and environment update in place. Destroy fails while unrevoked API keys still point at the property.",
 		Attributes: map[string]schema.Attribute{
 			"id":           computedStr("Property id."),
 			"org_id":       computedStr("Owning organization (the provider's org)."),
-			"niche_node":   schema.StringAttribute{Optional: true, Description: "Taxonomy niche node.", PlanModifiers: replaceStr()},
-			"sharing_mode": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private, network or collab.", PlanModifiers: replaceStr()},
-			"environment":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("prod"), Description: "dev, staging or prod.", PlanModifiers: replaceStr()},
+			"niche_node":   schema.StringAttribute{Optional: true, Description: "Taxonomy niche node."},
+			"sharing_mode": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private, network or collab."},
+			"environment":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("prod"), Description: "dev, staging or prod."},
 			"public_key":   computedStr("Public key."),
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
@@ -104,12 +104,36 @@ func (r *propertyResource) Read(ctx context.Context, req resource.ReadRequest, r
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
-func (r *propertyResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
-	resp.Diagnostics.AddError("Not supported", "Properties cannot be updated; every attribute forces replacement.")
+func (r *propertyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var m, st propertyModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &st)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// null clears the niche node; omitted fields are left alone by the API.
+	body := map[string]any{"sharingMode": m.SharingMode.ValueString(), "environment": m.Environment.ValueString(), "nicheNode": nil}
+	if v := optStr(m.NicheNode); v != nil {
+		body["nicheNode"] = *v
+	}
+	var row map[string]any
+	if err := r.c.Do(ctx, http.MethodPut, "properties/"+st.ID.ValueString(), nil, body, &row); err != nil {
+		resp.Diagnostics.AddError("Update property failed", err.Error())
+		return
+	}
+	m.fill(ctx, row)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
-func (r *propertyResource) Delete(_ context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
-	resp.Diagnostics.AddWarning("Property not deleted", "The Bivrotha API has no delete for properties; it was removed from Terraform state only.")
+func (r *propertyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var m propertyModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if err := r.c.Do(ctx, http.MethodDelete, "properties/"+m.ID.ValueString(), nil, nil, nil); err != nil {
+		resp.Diagnostics.AddError("Delete property failed", err.Error()+" (revoke its API keys first if this is 409 property_has_active_keys)")
+	}
 }
 
 func (r *propertyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
