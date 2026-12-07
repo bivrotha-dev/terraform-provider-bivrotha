@@ -1,0 +1,46 @@
+---
+page_title: "bivrotha_property Resource - bivrotha"
+subcategory: ""
+description: |-
+  A property (site or app). The API has no update or delete for properties: every change forces a new property, and `terraform destroy` only removes it from state.
+---
+
+# bivrotha_property (Resource)
+
+A property (site or app). The API has no update or delete for properties: every change forces a new property, and `terraform destroy` only removes it from state.
+
+API: POST/GET `/api/v1/properties`.
+
+## Example Usage
+
+```terraform
+resource "bivrotha_property" "web" {
+  niche_node   = "retail"
+  sharing_mode = "private"
+  environment  = "prod"
+}
+```
+
+## Schema
+
+### Arguments
+
+- `niche_node` (String, Optional, forces replacement) Taxonomy niche node.
+- `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
+- `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
+
+### Read-Only
+
+- `id` (String) Property id.
+- `org_id` (String) Owning organization.
+- `public_key` (String)
+- `domains` (List of String) Verified domains.
+- `created_at` (String)
+
+## Import
+
+Import by the property id:
+
+```shell
+terraform import bivrotha_property.example <id>
+```

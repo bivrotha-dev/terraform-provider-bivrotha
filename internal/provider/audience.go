@@ -1,0 +1,124 @@
+package provider
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+// POST/GET /audiences, PUT/DELETE /audiences/{id}.
+type audienceResource struct{ base }
+
+type audienceModel struct {
+	ID         types.String `tfsdk:"id"`
+	Name       types.String `tfsdk:"name"`
+	Definition types.String `tfsdk:"definition"`
+	Purpose    types.String `tfsdk:"purpose"`
+	KMin       types.Int64  `tfsdk:"k_min"`
+}
+
+func newAudienceResource() resource.Resource { return &audienceResource{} }
+
+func (r *audienceResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_audience"
+}
+
+func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "An audience (segment) definition.",
+		Attributes: map[string]schema.Attribute{
+			"id":         computedStr("Audience id."),
+			"name":       schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("{}"), Description: "Segment definition as a JSON object (use jsonencode)."},
+			"purpose":    schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"k_min":      schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+		},
+	}
+}
+
+func (m *audienceModel) fill(row map[string]any) {
+	m.ID, m.Name, m.Purpose = str(row, "id"), str(row, "name"), str(row, "purpose")
+	m.Definition = jsonValue(m.Definition, row["definition"])
+	if k, ok := row["kMin"].(float64); ok {
+		m.KMin = types.Int64Value(int64(k))
+	}
+}
+
+func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel) error {
+	def, err := parseJSONObject(m.Definition)
+	if err != nil {
+		return err
+	}
+	var row map[string]any
+	body := map[string]any{"name": m.Name.ValueString(), "definition": def, "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
+	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
+		return err
+	}
+	m.fill(row)
+	return nil
+}
+
+func (r *audienceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var m audienceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if err := r.write(ctx, http.MethodPost, "audiences", &m); err != nil {
+		resp.Diagnostics.AddError("Create audience failed", err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+}
+
+func (r *audienceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var m audienceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	row, err := r.c.find(ctx, "audiences", "id", m.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Read audience failed", err.Error())
+		return
+	}
+	if row == nil {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	m.fill(row)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+}
+
+func (r *audienceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var m, st audienceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &st)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	m.ID = st.ID
+	if err := r.write(ctx, http.MethodPut, "audiences/"+st.ID.ValueString(), &m); err != nil {
+		resp.Diagnostics.AddError("Update audience failed", err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+}
+
+func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var m audienceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
+	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
+		resp.Diagnostics.AddError("Delete audience failed", err.Error())
+	}
+}
+
+func (r *audienceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
