@@ -28,7 +28,7 @@ func TestAccAudienceAndTransformation(t *testing.T) {
 		return `
 resource "bivrotha_audience" "a" {
   name       = "tf-acc-audience"
-  definition = jsonencode({ rule = { event = "purchase" } })
+  definition = jsonencode({ version = 2, root = { op = "leaf", predicate = { type = "recency", within_days = 30 } } })
   k_min      = ` + strconv.Itoa(kmin) + `
 }
 resource "bivrotha_transformation" "t" {

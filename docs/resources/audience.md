@@ -16,8 +16,9 @@ API: POST/GET `/api/v1/audiences`, PUT/DELETE `/api/v1/audiences/{id}`.
 ```terraform
 resource "bivrotha_audience" "buyers" {
   name       = "recent-buyers"
-  definition = jsonencode({ event = "order.placed", within_days = 30 })
+  definition = jsonencode({ version = 2, root = { op = "leaf", predicate = { type = "event", name = "order.placed", where = [], op = "gte", count = 1, window_days = 30 } } })
   purpose    = "analytics"
+  usage      = "export"
   k_min      = 50
 }
 ```
@@ -27,8 +28,9 @@ resource "bivrotha_audience" "buyers" {
 ### Arguments
 
 - `name` (String, Required) Unique name.
-- `definition` (String, Optional) JSON object, use `jsonencode`. Defaults to `{}`.
+- `definition` (String, Required) Audience definition v2 as JSON, use `jsonencode`. JSON Schema: `GET /api/v1/audiences/schema`.
 - `purpose` (String, Optional) Defaults to `analytics`.
+- `usage` (String, Optional) `first_party`, `export`, `advertising` or `network`. Defaults to `export`. Only `first_party` allows `k_min` below 50.
 - `k_min` (Number, Optional) Minimum audience size. Defaults to 50.
 
 ### Read-Only

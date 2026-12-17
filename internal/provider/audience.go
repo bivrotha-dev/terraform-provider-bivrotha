@@ -20,6 +20,7 @@ type audienceModel struct {
 	Name       types.String `tfsdk:"name"`
 	Definition types.String `tfsdk:"definition"`
 	Purpose    types.String `tfsdk:"purpose"`
+	Usage      types.String `tfsdk:"usage"`
 	KMin       types.Int64  `tfsdk:"k_min"`
 }
 
@@ -35,8 +36,9 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		Attributes: map[string]schema.Attribute{
 			"id":         computedStr("Audience id."),
 			"name":       schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("{}"), Description: "Segment definition as a JSON object (use jsonencode)."},
+			"definition": schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
 			"purpose":    schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"usage":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
 			"k_min":      schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
 		},
 	}
@@ -44,6 +46,9 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 
 func (m *audienceModel) fill(row map[string]any) {
 	m.ID, m.Name, m.Purpose = str(row, "id"), str(row, "name"), str(row, "purpose")
+	if _, ok := row["usage"].(string); ok {
+		m.Usage = str(row, "usage")
+	}
 	m.Definition = jsonValue(m.Definition, row["definition"])
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
@@ -57,6 +62,9 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	}
 	var row map[string]any
 	body := map[string]any{"name": m.Name.ValueString(), "definition": def, "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
+	if u := m.Usage.ValueString(); u != "" {
+		body["usage"] = u
+	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err
 	}
