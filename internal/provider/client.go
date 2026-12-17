@@ -19,6 +19,9 @@ type Client struct {
 	Token   string
 	Org     string
 	HTTP    *http.Client
+
+	// ConfirmEnv is sent as x-confirm-environment on writes (the API wants "prod" for prod-property flag changes).
+	ConfirmEnv string
 }
 
 type APIError struct {
@@ -65,6 +68,9 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	req.Header.Set("content-type", "application/json")
 	if c.Token != "" {
 		req.Header.Set("authorization", "Bearer "+c.Token)
+	}
+	if c.ConfirmEnv != "" && method != http.MethodGet {
+		req.Header.Set("x-confirm-environment", c.ConfirmEnv)
 	}
 	hc := c.HTTP
 	if hc == nil {

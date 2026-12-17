@@ -1,6 +1,6 @@
 # Terraform Provider for Bivrotha
 
-Manage Bivrotha properties, sources, destinations, audiences, event schemas and transformations as code with Terraform.
+Manage Bivrotha properties, sources, destinations, audiences, event schemas, transformations, flags, predictions, journeys, identity rules, network handoff, warehouse models, members and connector sources as code with Terraform. This is the same coverage as `net apply`, and a Pulumi package is generated from this provider.
 
 ## Usage
 
@@ -18,6 +18,8 @@ resource "bivrotha_schema" "order_placed" {
   json_schema = jsonencode({ type = "object", required = ["order_id"] })
 }
 ```
+
+Set `confirm_environment = "prod"` on the provider (or `BIVROTHA_CONFIRM_ENV=prod`) to allow flag writes to prod properties.
 
 See [docs/](docs/index.md) for every resource and data source, and [examples/](examples/).
 
