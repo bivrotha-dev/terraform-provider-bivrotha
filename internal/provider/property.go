@@ -49,8 +49,8 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		Attributes: map[string]schema.Attribute{
 			"id":           computedStr("Property id."),
 			"org_id":       computedStr("Owning organization (the provider's org)."),
-			"niche_node":   schema.StringAttribute{Optional: true, Description: "Taxonomy niche node."},
-			"sharing_mode": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private, network or collab."},
+			"niche_node":   schema.StringAttribute{Optional: true, Description: "Taxonomy node id (GET /api/v1/network/taxonomy), e.g. commerce.fashion."},
+			"sharing_mode": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private (nothing leaves the org), network (consenting visitors' interests cross) or collab (network plus approved clean rooms). See /docs/network."},
 			"environment":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("prod"), Description: "dev, staging or prod."},
 			"public_key":   computedStr("Public key."),
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
