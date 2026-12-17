@@ -15,13 +15,13 @@ API: GET/POST/DELETE `/api/v1/warehouse/models`.
 
 ```terraform
 resource "bivrotha_warehouse_model" "orders" {
-  name         = "orders"
-  property_id  = bivrotha_property.shop.id
-  driver       = "postgres"
-  dsn_env      = "BV_WH_SHOP"
-  query        = "select id, customer_id, created_at from orders"
-  primary_key  = ["id"]
-  mapping      = jsonencode({ subjectColumn = "customer_id", timeColumn = "created_at", purposes = ["PURPOSE_ANALYTICS"] })
+  name          = "orders"
+  property_id   = bivrotha_property.shop.id
+  driver        = "postgres"
+  connection_id = bivrotha_warehouse_connection.dw.id
+  query         = "select id, customer_id, created_at from orders"
+  primary_key   = ["id"]
+  mapping       = jsonencode({ subjectColumn = "customer_id", timeColumn = "created_at", purposes = ["PURPOSE_ANALYTICS"] })
 }
 ```
 
@@ -32,7 +32,9 @@ resource "bivrotha_warehouse_model" "orders" {
 - `name` (String, Required, forces replacement)
 - `property_id` (String, Required, forces replacement)
 - `driver` (String, Required) `postgres`, `mysql` or `bigquery`.
-- `dsn_env` (String, Required) `BV_WH_*` env var name.
+- `connection_id` (String, Optional, forces replacement) Self-serve warehouse connection.
+- `dsn_env` (String, Optional, deprecated) Operator-only `BV_WH_*` env var; refused unless the
+  operator sets `BV_WH_ALLOW_DSN_ENV=1`. Use `connection_id`.
 - `query` (String, Required)
 - `primary_key` (List of String, Required)
 - `watermark_column` (String, Optional)
