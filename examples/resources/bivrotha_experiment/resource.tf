@@ -1,0 +1,8 @@
+resource "bivrotha_experiment" "checkout" {
+  property_id    = bivrotha_property.shop.id
+  flag_key       = bivrotha_flag.checkout.key
+  name           = "One-page checkout"
+  primary_metric = "purchase"
+  hypothesis     = "A shorter checkout converts more visitors."
+  guardrails     = jsonencode([{ event = "refund", max_drop_pct = 5 }])
+}

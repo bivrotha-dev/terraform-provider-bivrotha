@@ -89,6 +89,8 @@ func (p *bivrothaProvider) Resources(context.Context) []func() resource.Resource
 		// config as code (CFG-1, CFG-6)
 		newFlagResource, newPredictionResource, newJourneyResource, newIdentityRulesResource,
 		newHandoffResource, newWarehouseModelResource, newMemberResource, newConnectorSourceResource,
+		newExperimentResource, newCatalogResource, newWarehouseConnectionResource,
+		newConsentSettingsResource, newSdkConfigResource,
 	}
 }
 
