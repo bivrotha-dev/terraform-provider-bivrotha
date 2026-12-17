@@ -319,9 +319,9 @@ func newMemberResource() resource.Resource {
 func newConnectorSourceResource() resource.Resource {
 	return &docResource{
 		typ:  "connector_source",
-		desc: "An inbound connector source (Stripe, Shopify, ...). Secrets are sealed server-side and never read back. Any change re-registers it.",
+		desc: "An inbound connector source (a platform webhook mapped by a catalog connector). Secrets are sealed server-side and never read back. Any change re-registers it.",
 		fields: []field{
-			{tf: "connector", api: "connector", required: true, replace: true, desc: "shopify, stripe, woocommerce, wordpress, webflow, bigcommerce or generic."},
+			{tf: "connector", api: "connector", required: true, replace: true, desc: "Connector id from the published connector catalog (GET /api/v1/connectors/catalog), e.g. generic."},
 			{tf: "source_key", api: "sourceKey", required: true, replace: true, desc: "Account or shop identifier."},
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property the events land in."},
 			{tf: "secret", api: "secret", required: true, sensitive: true, writeOnly: true, replace: true, desc: "Webhook signing secret."},
