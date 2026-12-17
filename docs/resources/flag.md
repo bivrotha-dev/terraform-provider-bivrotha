@@ -1,0 +1,47 @@
+---
+page_title: "bivrotha_flag Resource - bivrotha"
+subcategory: ""
+description: |-
+  A feature flag or experiment of a property. Writes to a prod property need `confirm_environment = "prod"` on the provider.
+---
+
+# bivrotha_flag (Resource)
+
+A feature flag or experiment of a property. Writes to a prod property need `confirm_environment = "prod"` on the provider.
+
+API: PUT/GET/DELETE `/api/v1/flags?propertyId=`.
+
+## Example Usage
+
+```terraform
+resource "bivrotha_flag" "checkout" {
+  property_id     = bivrotha_property.shop.id
+  key             = "checkout_v2"
+  enabled         = true
+  default_variant = "control"
+  variants        = jsonencode([{ key = "control", weight = 50 }, { key = "new", weight = 50 }])
+  rollout_pct     = 100
+}
+```
+
+## Schema
+
+### Arguments
+
+- `property_id` (String, Required, forces replacement) Property id.
+- `key` (String, Required, forces replacement) Flag key.
+- `enabled` (Bool, Required)
+- `default_variant` (String, Required) Variant served outside the rollout.
+- `variants` (String, Optional) JSON list of `{key, weight}`. Defaults to `[]`.
+- `audience` (String, Optional) Audience id to target.
+- `rollout_pct` (Number, Optional) Defaults to 100.
+
+### Read-Only
+
+- `id` (String) Resource id.
+
+## Import
+
+```shell
+terraform import bivrotha_flag.this '<property_id>/<key>'
+```

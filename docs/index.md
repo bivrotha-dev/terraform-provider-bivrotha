@@ -1,7 +1,7 @@
 ---
 page_title: "Bivrotha Provider"
 description: |-
-  Manage Bivrotha workspace configuration (properties, sources, destinations, audiences, schemas, transformations) as code.
+  Manage Bivrotha workspace configuration (properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models, members, connector sources) as code.
 ---
 
 # Bivrotha Provider
@@ -33,4 +33,6 @@ provider "bivrotha" {
 - `token` (String, Sensitive) API session token. Env: `NET_API_TOKEN`.
 - `org` (String) Organization id (UUID). Env: `NET_ORG`.
 
-All three are required, from the block or the environment.
+- `confirm_environment` (String) Set to `prod` to allow flag writes to prod properties (sent as `x-confirm-environment`). Env: `BIVROTHA_CONFIRM_ENV`.
+
+`base_url`, `token` and `org` are required, from the block or the environment.
