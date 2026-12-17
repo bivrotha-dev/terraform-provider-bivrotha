@@ -1,4 +1,4 @@
-module github.com/bivrotha/terraform-provider-bivrotha
+module github.com/bivrotha-dev/terraform-provider-bivrotha
 
 go 1.25.8
 
