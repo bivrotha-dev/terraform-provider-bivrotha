@@ -11,7 +11,7 @@ terraform {
   }
 }
 
-provider "bivrotha" {} # reads NET_API_URL, NET_API_TOKEN, NET_ORG
+provider "bivrotha" {} # reads NET_API_URL, NET_API_TOKEN, NET_ORG; or set base_url, token, org
 
 resource "bivrotha_schema" "order_placed" {
   event_name  = "order.placed"
@@ -30,4 +30,15 @@ go vet ./... && go test ./...         # unit tests against a fake API
 TF_ACC=1 go test ./internal/provider  # acceptance tests: needs terraform and NET_API_URL/NET_API_TOKEN/NET_ORG
 ```
 
-This repository is a read-only mirror of the provider in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
+## Documentation
+
+- [Management API reference](https://bivrotha.com/docs/management-api)
+- [SDK matrix](https://bivrotha.com/docs/sdks)
+- [Known issues](https://bivrotha.com/docs/known-issues)
+- Changelog: https://bivrotha.com/docs/changelog
+
+## License
+
+Apache-2.0.
+
+This repository is a read-only mirror of the package in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
