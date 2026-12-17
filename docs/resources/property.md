@@ -15,7 +15,7 @@ API: POST/GET `/api/v1/properties`.
 
 ```terraform
 resource "bivrotha_property" "web" {
-  niche_node   = "retail"
+  niche_node   = "commerce.fashion"
   sharing_mode = "private"
   environment  = "prod"
 }
@@ -25,7 +25,7 @@ resource "bivrotha_property" "web" {
 
 ### Arguments
 
-- `niche_node` (String, Optional, forces replacement) Taxonomy niche node.
+- `niche_node` (String, Optional, forces replacement) Taxonomy node id (`GET /api/v1/network/taxonomy`), e.g. `commerce.fashion`.
 - `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
 - `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
 
