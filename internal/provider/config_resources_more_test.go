@@ -35,7 +35,7 @@ func TestNewConfigResourcesAreRegistered(t *testing.T) {
 			names[d.typ] = true
 		}
 	}
-	for _, n := range []string{"experiment", "catalog", "warehouse_connection", "consent_settings", "sdk_config"} {
+	for _, n := range []string{"experiment", "catalog", "warehouse_connection", "consent_settings", "sdk_config", "event_policy"} {
 		if !names[n] {
 			t.Errorf("%s not registered", n)
 		}
