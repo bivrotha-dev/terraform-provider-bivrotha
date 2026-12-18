@@ -5,6 +5,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+
+- Resources `bivrotha_lookalike_config` and `bivrotha_lookalike_seed`.
 - Resources `bivrotha_recommendation_slot`, `bivrotha_catalog_feed`, `bivrotha_computed_trait`,
   `bivrotha_warehouse_export`, `bivrotha_preference_definition`; list data sources for properties,
   audiences, destinations, sources, catalogs, slots, computed traits, warehouse connections and
