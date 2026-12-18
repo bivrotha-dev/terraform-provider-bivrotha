@@ -20,10 +20,11 @@ import (
 type bivrothaProvider struct{ version string }
 
 type providerModel struct {
-	BaseURL types.String `tfsdk:"base_url"`
-	Token   types.String `tfsdk:"token"`
-	Org     types.String `tfsdk:"org"`
-	Confirm types.String `tfsdk:"confirm_environment"`
+	BaseURL  types.String `tfsdk:"base_url"`
+	Token    types.String `tfsdk:"token"`
+	Org      types.String `tfsdk:"org"`
+	Confirm  types.String `tfsdk:"confirm_environment"`
+	Approval types.String `tfsdk:"config_approval"`
 }
 
 func New(version string) func() provider.Provider {
@@ -44,6 +45,7 @@ func (p *bivrothaProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			"org":      schema.StringAttribute{Optional: true, Description: "Organization id (UUID) all resources are scoped to. Env: NET_ORG."},
 
 			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow flag writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
+			"config_approval":     schema.StringAttribute{Optional: true, Description: "Id of an approved config request (POST /config/approvals) covering this apply; sent as x-config-approval. Needed for sensitive kinds when the org requires four eyes. Env: BIVROTHA_CONFIG_APPROVAL."},
 		},
 	}
 }
@@ -68,6 +70,7 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 		HTTP:    &http.Client{Timeout: 60 * time.Second},
 
 		ConfirmEnv: pick(m.Confirm, "BIVROTHA_CONFIRM_ENV"),
+		Approval:   pick(m.Approval, "BIVROTHA_CONFIG_APPROVAL"),
 	}
 	if c.BaseURL == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("base_url"), "Missing base_url", "Set base_url or NET_API_URL.")

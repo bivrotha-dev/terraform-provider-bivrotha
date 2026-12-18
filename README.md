@@ -21,6 +21,8 @@ resource "bivrotha_schema" "order_placed" {
 
 Set `confirm_environment = "prod"` on the provider (or `BIVROTHA_CONFIRM_ENV=prod`) to allow flag writes to prod properties.
 
+When the org requires four eyes for sensitive kinds, set `config_approval = "<approval id>"` (or `BIVROTHA_CONFIG_APPROVAL`) to an approved request covering the change; it is sent as `x-config-approval`.
+
 See [docs/](docs/index.md) for every resource and data source, and [examples/](examples/).
 
 ## Development

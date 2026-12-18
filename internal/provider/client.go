@@ -22,6 +22,10 @@ type Client struct {
 
 	// ConfirmEnv is sent as x-confirm-environment on writes (the API wants "prod" for prod-property flag changes).
 	ConfirmEnv string
+
+	// Approval is sent as x-config-approval on writes: the id of an approved config request
+	// covering the change, needed for sensitive kinds when the org requires four eyes (CFG-8).
+	Approval string
 }
 
 type APIError struct {
@@ -71,6 +75,9 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	if c.ConfirmEnv != "" && method != http.MethodGet {
 		req.Header.Set("x-confirm-environment", c.ConfirmEnv)
+	}
+	if c.Approval != "" && method != http.MethodGet {
+		req.Header.Set("x-config-approval", c.Approval)
 	}
 	hc := c.HTTP
 	if hc == nil {
