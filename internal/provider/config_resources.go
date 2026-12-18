@@ -246,7 +246,7 @@ func newWarehouseModelResource() resource.Resource {
 		fields: []field{
 			{tf: "name", api: "name", required: true, replace: true, desc: "Model name."},
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property the events land in."},
-			{tf: "driver", api: "driver", required: true, replace: true, desc: "postgres, mysql or bigquery."},
+			{tf: "driver", api: "driver", required: true, replace: true, desc: "postgres, mysql, bigquery, snowflake or databricks."},
 			{tf: "connection_id", api: "connectionId", replace: true, desc: "Self-serve warehouse connection (sealed credentials) to pull from."},
 			{tf: "dsn_env", api: "dsnEnv", replace: true, desc: "Deprecated, operator-only: name of a BV_WH_* env var; refused unless the operator enables it. Use connection_id."},
 			{tf: "query", api: "query", required: true, replace: true, desc: "SQL query."},
