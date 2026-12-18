@@ -20,11 +20,12 @@ import (
 type bivrothaProvider struct{ version string }
 
 type providerModel struct {
-	BaseURL types.String `tfsdk:"base_url"`
-	Token   types.String `tfsdk:"token"`
-	Org     types.String `tfsdk:"org"`
-	Confirm types.String `tfsdk:"confirm_environment"`
-	Approve types.String `tfsdk:"approval_id"`
+	BaseURL  types.String `tfsdk:"base_url"`
+	Token    types.String `tfsdk:"token"`
+	Org      types.String `tfsdk:"org"`
+	Confirm  types.String `tfsdk:"confirm_environment"`
+	Approve  types.String `tfsdk:"approval_id"`
+	Approval types.String `tfsdk:"config_approval"` // alias of approval_id
 }
 
 func New(version string) func() provider.Provider {
@@ -46,6 +47,7 @@ func (p *bivrothaProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 
 			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow flag writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
 			"approval_id":         schema.StringAttribute{Optional: true, Description: "Id of an approved config approval (`bivrotha approval request`), sent as x-config-approval so writes to sensitive kinds pass an approval policy. Env: BIVROTHA_CONFIG_APPROVAL."},
+			"config_approval":     schema.StringAttribute{Optional: true, Description: "Alias of approval_id, used when approval_id is unset."},
 		},
 	}
 }
@@ -78,6 +80,9 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 
 		ConfirmEnv: pick(m.Confirm, "BIVROTHA_CONFIRM_ENV"),
 		ApprovalID: pick(m.Approve, "BIVROTHA_CONFIG_APPROVAL"),
+	}
+	if c.ApprovalID == "" {
+		c.ApprovalID = m.Approval.ValueString()
 	}
 	if c.BaseURL == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("base_url"), "Missing base_url", "Set base_url or BIVROTHA_API_URL.")
