@@ -5,4 +5,4 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
-- Resources for properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models and connections, experiments, catalogs, consent settings and SDK config.
+- Resources for properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models and connections, experiments, catalogs, consent settings, SDK config, event policy and schema settings.

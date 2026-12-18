@@ -91,6 +91,7 @@ func (p *bivrothaProvider) Resources(context.Context) []func() resource.Resource
 		newHandoffResource, newWarehouseModelResource, newMemberResource, newConnectorSourceResource,
 		newExperimentResource, newCatalogResource, newWarehouseConnectionResource,
 		newConsentSettingsResource, newSdkConfigResource, newEventPolicyResource,
+		newSchemaSettingsResource,
 	}
 }
 
