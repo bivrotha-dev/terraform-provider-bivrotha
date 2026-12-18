@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// Config-as-code kinds beyond the original six, with the same coverage as `net apply` (sdk/cli/src/apply/kinds.ts).
+// Config-as-code kinds beyond the original six, with the same coverage as `bivrotha apply` (sdk/cli/src/apply/kinds.ts).
 
 func q(kv ...string) url.Values {
 	v := url.Values{}

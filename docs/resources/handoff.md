@@ -2,12 +2,12 @@
 page_title: "bivrotha_handoff Resource - bivrotha"
 subcategory: ""
 description: |-
-  Network-ID handoff for a property. This is the network sharing switch, and destroy turns it off. Under an approval policy, prefer `net apply`, which enforces approvals.
+  Network-ID handoff for a property. This is the network sharing switch, and destroy turns it off. Under an approval policy, set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 ---
 
 # bivrotha_handoff (Resource)
 
-Network-ID handoff for a property. This is the network sharing switch, and destroy turns it off. Under an approval policy, prefer `net apply`, which enforces approvals.
+Network-ID handoff for a property. This is the network sharing switch, and destroy turns it off. Under an approval policy, set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 
 API: GET/PUT `/api/v1/handoff`.
 

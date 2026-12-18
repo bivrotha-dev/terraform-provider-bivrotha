@@ -1,24 +1,29 @@
 package provider
 
 import (
-	"os"
 	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// Acceptance tests run only with TF_ACC=1 against a real workspace (NET_API_URL, NET_API_TOKEN, NET_ORG) and a terraform binary.
+// Acceptance tests run only with TF_ACC=1 against a real workspace (BIVROTHA_API_URL, BIVROTHA_TOKEN,
+// BIVROTHA_ORG; the NET_* names still work) and a terraform binary.
 var accFactories = map[string]func() (tfprotov6.ProviderServer, error){
 	"bivrotha": providerserver.NewProtocol6WithError(New("test")()),
 }
 
 func accPreCheck(t *testing.T) {
-	for _, k := range []string{"NET_API_URL", "NET_API_TOKEN", "NET_ORG"} {
-		if os.Getenv(k) == "" {
-			t.Fatalf("%s must be set for acceptance tests", k)
+	for _, k := range [][]string{
+		{"BIVROTHA_API_URL", "NET_API_URL"},
+		{"BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN", "NET_API_TOKEN"},
+		{"BIVROTHA_ORG", "NET_ORG"},
+	} {
+		if pick(types.StringNull(), k...) == "" {
+			t.Fatalf("%s must be set for acceptance tests", k[0])
 		}
 	}
 }
@@ -48,4 +53,3 @@ resource "bivrotha_transformation" "t" {
 		},
 	})
 }
-

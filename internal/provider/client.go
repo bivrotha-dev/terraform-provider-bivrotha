@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// Client talks to the management API exactly like `net apply` (sdk/cli/src/apply/client.ts):
+// Client talks to the management API exactly like `bivrotha apply` (sdk/cli/src/apply/client.ts):
 // /api/v1/<path>, Bearer session token, org scope sent as both ?org= and ?orgId=.
 type Client struct {
 	BaseURL string
@@ -22,6 +22,9 @@ type Client struct {
 
 	// ConfirmEnv is sent as x-confirm-environment on writes (the API wants "prod" for prod-property flag changes).
 	ConfirmEnv string
+	// ApprovalID is sent as x-config-approval on writes, so an approval policy lets sensitive
+	// kinds (consent, destinations, connectors, users, handoff) through (CFG-8).
+	ApprovalID string
 }
 
 type APIError struct {
@@ -71,6 +74,9 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	if c.ConfirmEnv != "" && method != http.MethodGet {
 		req.Header.Set("x-confirm-environment", c.ConfirmEnv)
+	}
+	if c.ApprovalID != "" && method != http.MethodGet {
+		req.Header.Set("x-config-approval", c.ApprovalID)
 	}
 	hc := c.HTTP
 	if hc == nil {

@@ -5,4 +5,9 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- Resources `bivrotha_recommendation_slot`, `bivrotha_catalog_feed`, `bivrotha_computed_trait`,
+  `bivrotha_warehouse_export`, `bivrotha_preference_definition`; list data sources for properties,
+  audiences, destinations, sources, catalogs, slots, computed traits, warehouse connections and
+  consent purposes; provider `approval_id` (x-config-approval).
+- Reads `BIVROTHA_API_URL`, `BIVROTHA_TOKEN`, `BIVROTHA_ORG`; the `NET_*` names stay as fallbacks.
 - Resources for properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models and connections, experiments, catalogs, consent settings and SDK config.

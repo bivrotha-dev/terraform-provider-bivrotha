@@ -24,6 +24,7 @@ type providerModel struct {
 	Token   types.String `tfsdk:"token"`
 	Org     types.String `tfsdk:"org"`
 	Confirm types.String `tfsdk:"confirm_environment"`
+	Approve types.String `tfsdk:"approval_id"`
 }
 
 func New(version string) func() provider.Provider {
@@ -37,22 +38,30 @@ func (p *bivrothaProvider) Metadata(_ context.Context, _ provider.MetadataReques
 
 func (p *bivrothaProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages Bivrotha workspace configuration through the management API (the same resources `net apply` manages).",
+		Description: "Manages Bivrotha workspace configuration through the management API (the same resources `bivrotha apply` manages).",
 		Attributes: map[string]schema.Attribute{
-			"base_url": schema.StringAttribute{Optional: true, Description: "Bivrotha app URL, e.g. https://app.bivrotha.com. Env: NET_API_URL."},
-			"token":    schema.StringAttribute{Optional: true, Sensitive: true, Description: "API session token sent as `Authorization: Bearer`. Env: NET_API_TOKEN."},
-			"org":      schema.StringAttribute{Optional: true, Description: "Organization id (UUID) all resources are scoped to. Env: NET_ORG."},
+			"base_url": schema.StringAttribute{Optional: true, Description: "Bivrotha app URL, e.g. https://app.bivrotha.com. Env: BIVROTHA_API_URL (NET_API_URL is a deprecated alias)."},
+			"token":    schema.StringAttribute{Optional: true, Sensitive: true, Description: "API session token sent as `Authorization: Bearer`. Env: BIVROTHA_TOKEN (BIVROTHA_API_TOKEN, NET_API_TOKEN: deprecated aliases)."},
+			"org":      schema.StringAttribute{Optional: true, Description: "Organization id (UUID) all resources are scoped to. Env: BIVROTHA_ORG (NET_ORG is a deprecated alias)."},
 
 			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow flag writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
+			"approval_id":         schema.StringAttribute{Optional: true, Description: "Id of an approved config approval (`bivrotha approval request`), sent as x-config-approval so writes to sensitive kinds pass an approval policy. Env: BIVROTHA_CONFIG_APPROVAL."},
 		},
 	}
 }
 
-func pick(v types.String, env string) string {
+// pick returns the configured value, else the first env var set (new BIVROTHA_* names before
+// the deprecated NET_* ones).
+func pick(v types.String, envs ...string) string {
 	if !v.IsNull() && !v.IsUnknown() && v.ValueString() != "" {
 		return v.ValueString()
 	}
-	return os.Getenv(env)
+	for _, e := range envs {
+		if x := os.Getenv(e); x != "" {
+			return x
+		}
+	}
+	return ""
 }
 
 func (p *bivrothaProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
@@ -62,21 +71,22 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 		return
 	}
 	c := &Client{
-		BaseURL: pick(m.BaseURL, "NET_API_URL"),
-		Token:   pick(m.Token, "NET_API_TOKEN"),
-		Org:     pick(m.Org, "NET_ORG"),
+		BaseURL: pick(m.BaseURL, "BIVROTHA_API_URL", "NET_API_URL"),
+		Token:   pick(m.Token, "BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN", "NET_API_TOKEN"),
+		Org:     pick(m.Org, "BIVROTHA_ORG", "NET_ORG"),
 		HTTP:    &http.Client{Timeout: 60 * time.Second},
 
 		ConfirmEnv: pick(m.Confirm, "BIVROTHA_CONFIRM_ENV"),
+		ApprovalID: pick(m.Approve, "BIVROTHA_CONFIG_APPROVAL"),
 	}
 	if c.BaseURL == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("base_url"), "Missing base_url", "Set base_url or NET_API_URL.")
+		resp.Diagnostics.AddAttributeError(path.Root("base_url"), "Missing base_url", "Set base_url or BIVROTHA_API_URL.")
 	}
 	if c.Token == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("token"), "Missing token", "Set token or NET_API_TOKEN.")
+		resp.Diagnostics.AddAttributeError(path.Root("token"), "Missing token", "Set token or BIVROTHA_TOKEN.")
 	}
 	if c.Org == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("org"), "Missing org", "Set org or NET_ORG.")
+		resp.Diagnostics.AddAttributeError(path.Root("org"), "Missing org", "Set org or BIVROTHA_ORG.")
 	}
 	resp.ResourceData = c
 	resp.DataSourceData = c
@@ -91,11 +101,25 @@ func (p *bivrothaProvider) Resources(context.Context) []func() resource.Resource
 		newHandoffResource, newWarehouseModelResource, newMemberResource, newConnectorSourceResource,
 		newExperimentResource, newCatalogResource, newWarehouseConnectionResource,
 		newConsentSettingsResource, newSdkConfigResource, newEventPolicyResource,
+		newRecommendationSlotResource, newCatalogFeedResource, newComputedTraitResource,
+		newWarehouseExportResource, newPreferenceDefinitionResource,
 	}
 }
 
 func (p *bivrothaProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{newPropertyDataSource, newSchemaDataSource}
+	return []func() datasource.DataSource{
+		newPropertyDataSource, newSchemaDataSource,
+		// list data sources over the management API (CFG-6)
+		listDS("properties", "properties", "All properties of the org."),
+		listDS("audiences", "audiences", "All audiences."),
+		listDS("destinations", "destinations", "All destinations."),
+		listDS("sources", "sources", "All sources."),
+		listDS("catalogs", "catalogs", "All recommendation catalogs."),
+		listDS("recommendation_slots", "catalogs/slots", "All recommendation slots."),
+		listDS("computed_traits", "computed-traits", "All computed traits."),
+		listDS("warehouse_connections", "warehouse/connections", "All warehouse connections (no secrets)."),
+		listDS("consent_purposes", "consent/purposes", "The consent purpose vocabulary.", "purposes"),
+	}
 }
 
 // base carries the configured client into every resource and data source.

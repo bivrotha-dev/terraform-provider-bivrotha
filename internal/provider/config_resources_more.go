@@ -141,7 +141,7 @@ func newConsentSettingsResource() resource.Resource {
 	}
 	return &docResource{
 		typ:  "consent_settings",
-		desc: "Consent jurisdiction defaults of one property (CON-2, CON-12): the whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: prefer `net apply`.",
+		desc: "Consent jurisdiction defaults of one property (CON-2, CON-12): the whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: prefer `bivrotha apply`, or set the provider's approval_id.",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "regions", api: "regions", kind: kJSON, required: true, desc: "JSON list of {region, mode (opt_in|opt_out), defaultPurposes, honorGpc, honorDnt, verifyConsentRef}; give every field so it reads back equal."},

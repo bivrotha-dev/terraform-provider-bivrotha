@@ -2,8 +2,12 @@ package provider
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestConsentRegionsKeepsOnePropertySorted(t *testing.T) {
@@ -39,5 +43,57 @@ func TestNewConfigResourcesAreRegistered(t *testing.T) {
 		if !names[n] {
 			t.Errorf("%s not registered", n)
 		}
+	}
+}
+
+func TestCFG6ResourcesAndDataSourcesAreRegistered(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range (&bivrothaProvider{}).Resources(context.Background()) {
+		if d, ok := f().(*docResource); ok {
+			names[d.typ] = true
+		}
+	}
+	for _, n := range []string{"recommendation_slot", "catalog_feed", "computed_trait", "warehouse_export", "preference_definition"} {
+		if !names[n] {
+			t.Errorf("%s not registered", n)
+		}
+	}
+	if n := len((&bivrothaProvider{}).DataSources(context.Background())); n < 10 {
+		t.Errorf("want >= 10 data sources, got %d", n)
+	}
+}
+
+func TestRowsInTakesArrayOrWrapper(t *testing.T) {
+	if len(rowsIn([]any{1, 2}, "items")) != 2 || len(rowsIn(map[string]any{"purposes": []any{1}}, "purposes")) != 1 {
+		t.Fatal("rowsIn")
+	}
+	if got := rowsIn(map[string]any{"x": 1}, "items"); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestClientSendsApprovalOnWrites(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Method+"="+r.Header.Get("x-config-approval"))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, ApprovalID: "ap1"}
+	_ = c.Do(context.Background(), http.MethodGet, "x", nil, nil, nil)
+	_ = c.Do(context.Background(), http.MethodPut, "x", nil, vals{}, nil)
+	if !reflect.DeepEqual(got, []string{"GET=", "PUT=ap1"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestPickPrefersNewEnvNames(t *testing.T) {
+	t.Setenv("BIVROTHA_ORG", "")
+	t.Setenv("NET_ORG", "old")
+	if pick(types.StringNull(), "BIVROTHA_ORG", "NET_ORG") != "old" {
+		t.Fatal("fallback")
+	}
+	t.Setenv("BIVROTHA_ORG", "new")
+	if pick(types.StringNull(), "BIVROTHA_ORG", "NET_ORG") != "new" {
+		t.Fatal("new name first")
 	}
 }

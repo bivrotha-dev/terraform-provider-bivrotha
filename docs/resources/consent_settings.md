@@ -2,12 +2,12 @@
 page_title: "bivrotha_consent_settings Resource - bivrotha"
 subcategory: ""
 description: |-
-  Consent jurisdiction defaults of one property (CON-2, CON-12): its whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: prefer `net apply`, which enforces approvals.
+  Consent jurisdiction defaults of one property (CON-2, CON-12): its whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 ---
 
 # bivrotha_consent_settings (Resource)
 
-Consent jurisdiction defaults of one property (CON-2, CON-12): its whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: prefer `net apply`, which enforces approvals.
+Consent jurisdiction defaults of one property (CON-2, CON-12): its whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 
 API: GET/PUT `/api/v1/consent/settings`.
 

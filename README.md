@@ -1,6 +1,6 @@
 # Terraform Provider for Bivrotha
 
-Manage Bivrotha properties, sources, destinations, audiences, event schemas, transformations, flags, predictions, journeys, identity rules, network handoff, warehouse models, members and connector sources as code with Terraform. This is the same coverage as `net apply`, and a Pulumi package is generated from this provider.
+Manage Bivrotha properties, sources, destinations, audiences, event schemas, transformations, flags, predictions, journeys, identity rules, network handoff, warehouse models, connections and exports, members, connector sources, experiments, recommendation catalogs, slots and feeds, computed traits, preference definitions, consent settings and SDK config as code with Terraform. This is the same coverage as `bivrotha apply`, and a Pulumi package is generated from this provider.
 
 ## Usage
 
@@ -11,7 +11,7 @@ terraform {
   }
 }
 
-provider "bivrotha" {} # reads NET_API_URL, NET_API_TOKEN, NET_ORG; or set base_url, token, org
+provider "bivrotha" {} # reads BIVROTHA_API_URL, BIVROTHA_TOKEN, BIVROTHA_ORG (NET_* still work); or set base_url, token, org
 
 resource "bivrotha_schema" "order_placed" {
   event_name  = "order.placed"
@@ -27,7 +27,7 @@ See [docs/](docs/index.md) for every resource and data source, and [examples/](e
 
 ```sh
 go vet ./... && go test ./...         # unit tests against a fake API
-TF_ACC=1 go test ./internal/provider  # acceptance tests: needs terraform and NET_API_URL/NET_API_TOKEN/NET_ORG
+TF_ACC=1 go test ./internal/provider  # acceptance tests: needs terraform and BIVROTHA_API_URL/BIVROTHA_TOKEN/BIVROTHA_ORG
 ```
 
 ## Documentation
