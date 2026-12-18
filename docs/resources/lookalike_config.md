@@ -1,0 +1,38 @@
+---
+page_title: "bivrotha_lookalike_config Resource - bivrotha"
+subcategory: ""
+description: |-
+  The org's lookalike settings (one per org).
+---
+
+# bivrotha_lookalike_config (Resource)
+
+The org's lookalike settings (one per org): neighbours per query (`k`, never below 50), outcome horizon,
+outcomes, network opt-in (needs sharing mode network or collab) and differential privacy. A `k` below 50
+fails the plan's apply; it is never clamped. Destroy restores the defaults (k 50, 30 days, no network,
+DP off on site scope).
+
+API: GET/PUT `/api/v1/lookalike/config`.
+
+Import with the fixed id `lookalike_config`.
+
+## Example Usage
+
+```terraform
+resource "bivrotha_lookalike_config" "this" {
+  k              = 200
+  horizon_days   = 30
+  outcomes       = ["conversion", "aov", "categories", "next_items", "channel"]
+  network_opt_in = false
+  dp_epsilon     = 1.0
+}
+```
+
+## Schema
+
+- `k` (Number) Neighbours per query, 50 to 1000. Default 50.
+- `horizon_days` (Number) Days after a neighbour's as-of time its outcomes count, 7 to 180. Default 30.
+- `outcomes` (List of String) Outcomes computed; unset = all.
+- `network_opt_in` (Boolean) Contribute to and query the network index. Default false.
+- `block_weights` (String) JSON object of embedding block weights (use `jsonencode`).
+- `dp_epsilon` (Number) Laplace noise budget per site-scope query; unset = off. Network scope is always noised.

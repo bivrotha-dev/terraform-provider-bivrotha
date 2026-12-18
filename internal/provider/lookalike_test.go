@@ -1,0 +1,136 @@
+package provider
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestLookalikeConfigBodyEnforcesTheFloor(t *testing.T) {
+	base := vals{"k": 100.0, "horizonDays": 30.0, "networkOptIn": true, "dpEpsilon": 1.0,
+		"outcomes": []any{"conversion"}, "blockWeights": map[string]any{"A": 0.35}}
+	got, err := lookalikeConfigBody(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := vals{"k": 100, "horizonDays": 30, "networkOptIn": true, "dpEpsilon": 1.0,
+		"outcomes": []any{"conversion"}, "blockWeights": map[string]any{"A": 0.35}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v", got)
+	}
+	off, _ := lookalikeConfigBody(vals{"k": 50.0, "horizonDays": 7.0})
+	if off["dpEpsilon"] != nil || off["networkOptIn"] != false {
+		t.Fatalf("defaults: %v", off)
+	}
+	for _, bad := range []vals{
+		{"k": 49.0, "horizonDays": 30.0},
+		{"k": 1001.0, "horizonDays": 30.0},
+		{"k": 60.5, "horizonDays": 30.0},
+		{"horizonDays": 30.0},
+		{"k": 50.0, "horizonDays": 6.0},
+		{"k": 50.0, "horizonDays": 181.0},
+		{"k": 50.0, "horizonDays": 30.0, "dpEpsilon": 0.0},
+	} {
+		if _, err := lookalikeConfigBody(bad); err == nil {
+			t.Errorf("%v: want error", bad)
+		}
+	}
+}
+
+type rec struct {
+	method, path string
+	body         any
+}
+
+func fakeAPI(t *testing.T, reply map[string]string) (*Client, *[]rec) {
+	var got []rec
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		var body any
+		_ = json.Unmarshal(b, &body)
+		got = append(got, rec{r.Method, r.URL.Path, body})
+		if s, ok := reply[r.Method+" "+r.URL.Path]; ok {
+			_, _ = io.WriteString(w, s)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(srv.Close)
+	return &Client{BaseURL: srv.URL, Org: "o"}, &got
+}
+
+func TestLookalikeConfigResourceRoundTrip(t *testing.T) {
+	c, got := fakeAPI(t, map[string]string{
+		"PUT /api/v1/lookalike/config": `{}`,
+		"GET /api/v1/lookalike/config": `{"k":80,"horizonDays":30,"networkOptIn":false,"dpEpsilon":null}`,
+	})
+	r := newLookalikeConfigResource().(*docResource)
+	ctx := context.Background()
+	if _, err := r.write(ctx, c, vals{"k": 80.0, "horizonDays": 30.0}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.write(ctx, c, vals{"k": 10.0, "horizonDays": 30.0}, nil); err == nil || !strings.Contains(err.Error(), "privacy floor") {
+		t.Fatalf("k below floor: %v", err)
+	}
+	row, err := r.read(ctx, c, nil)
+	if err != nil || row["k"] != 80.0 {
+		t.Fatalf("read %v %v", row, err)
+	}
+	if err := r.del(ctx, c, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(*got) != 3 || (*got)[0].body.(map[string]any)["k"] != 80.0 {
+		t.Fatalf("calls %v", *got)
+	}
+	if d := (*got)[2]; d.method != "PUT" || d.body.(map[string]any)["k"] != 50.0 {
+		t.Fatalf("destroy restores defaults: %v", d)
+	}
+}
+
+func TestLookalikeSeedResourceLifecycle(t *testing.T) {
+	c, got := fakeAPI(t, map[string]string{
+		"POST /api/v1/lookalike/seeds":        `{"id":"sd_1","name":"VIPs"}`,
+		"GET /api/v1/lookalike/seeds":         `[{"id":"sd_0"},{"id":"sd_1","name":"VIPs","source":"segment","ref":"seg"}]`,
+		"DELETE /api/v1/lookalike/seeds/sd_1": ``,
+	})
+	r := newLookalikeSeedResource().(*docResource)
+	ctx := context.Background()
+	v := vals{"name": "VIPs", "source": "segment", "ref": "seg"}
+	row, err := r.write(ctx, c, v, nil)
+	if err != nil || r.idOf(v, row) != "sd_1" {
+		t.Fatalf("create %v %v", row, err)
+	}
+	if (*got)[0].body.(map[string]any)["ref"] != "seg" {
+		t.Fatalf("body %v", (*got)[0].body)
+	}
+	if _, err := r.write(ctx, c, vals{"name": "x", "source": "csv", "ref": "r"}, nil); err == nil {
+		t.Fatal("bad source accepted")
+	}
+	live, err := r.read(ctx, c, vals{"$id": "sd_1"})
+	if err != nil || live["source"] != "segment" {
+		t.Fatalf("read %v %v", live, err)
+	}
+	if gone, _ := r.read(ctx, c, vals{"$id": "sd_9"}); gone != nil {
+		t.Fatalf("deleted seed still read: %v", gone)
+	}
+	if err := r.del(ctx, c, vals{"$id": "sd_1"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLookalikeResourcesAreRegistered(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range (&bivrothaProvider{}).Resources(context.Background()) {
+		if d, ok := f().(*docResource); ok {
+			names[d.typ] = true
+		}
+	}
+	if !names["lookalike_config"] || !names["lookalike_seed"] {
+		t.Fatal("lookalike resources not registered")
+	}
+}
