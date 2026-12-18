@@ -245,7 +245,8 @@ func TestProperty(t *testing.T) {
 	h := newCRUD(t, c, newPropertyResource().(resource.ResourceWithImportState))
 	st := h.create(propertyModel{ID: types.StringUnknown(), OrgID: types.StringUnknown(), NicheNode: s("retail"),
 		SharingMode: s("network"), Environment: s("prod"), PublicKey: types.StringUnknown(),
-		Domains: types.ListUnknown(types.StringType), CreatedAt: types.StringUnknown()})
+		Domains: types.ListUnknown(types.StringType), CreatedAt: types.StringUnknown(),
+		TrustedProxies: types.ListUnknown(types.StringType)})
 	m := get[propertyModel](t, st)
 	if m.ID.IsNull() || m.OrgID.ValueString() != org || m.SharingMode.ValueString() != "network" || m.PublicKey.ValueString() != "pk_1" {
 		t.Fatalf("bad state %+v", m)

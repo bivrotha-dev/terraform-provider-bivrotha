@@ -26,6 +26,8 @@ type propertyModel struct {
 	PublicKey   types.String `tfsdk:"public_key"`
 	Domains     types.List   `tfsdk:"domains"`
 	CreatedAt   types.String `tfsdk:"created_at"`
+	// TrustedProxies (ID-8): egress IPs/CIDRs of the customer's own first-party proxy.
+	TrustedProxies types.List `tfsdk:"trusted_proxies"`
 }
 
 func newPropertyResource() resource.Resource { return &propertyResource{} }
@@ -56,6 +58,11 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
 			"created_at": computedStr("Creation time."),
+			"trusted_proxies": schema.ListAttribute{Optional: true, Computed: true,
+				ElementType: types.StringType,
+				Description: "Egress IPs or CIDRs of your own first-party proxy (up to 20); the edge " +
+					"reads the visitor's address from its X-Forwarded-For.",
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
 		},
 	}
 }
@@ -64,6 +71,17 @@ func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.OrgID, m.PublicKey, m.CreatedAt = str(row, "id"), str(row, "orgId"), str(row, "publicKey"), str(row, "createdAt")
 	m.NicheNode, m.SharingMode, m.Environment = str(row, "nicheNode"), str(row, "sharingMode"), str(row, "environment")
 	m.Domains, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "domains"))
+	m.TrustedProxies, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "trustedProxies"))
+}
+
+// proxies adds trusted_proxies to a write body when the plan sets it.
+func (m *propertyModel) proxies(ctx context.Context, body map[string]any) {
+	if m.TrustedProxies.IsNull() || m.TrustedProxies.IsUnknown() {
+		return
+	}
+	var xs []string
+	m.TrustedProxies.ElementsAs(ctx, &xs, false)
+	body["trustedProxies"] = append([]string{}, xs...)
 }
 
 func (r *propertyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -76,6 +94,7 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 	if v := optStr(m.NicheNode); v != nil {
 		body["nicheNode"] = *v
 	}
+	m.proxies(ctx, body)
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPost, "properties", nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Create property failed", err.Error())
@@ -116,6 +135,7 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 	if v := optStr(m.NicheNode); v != nil {
 		body["nicheNode"] = *v
 	}
+	m.proxies(ctx, body)
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPut, "properties/"+st.ID.ValueString(), nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Update property failed", err.Error())

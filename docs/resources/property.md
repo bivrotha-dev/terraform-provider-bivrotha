@@ -28,6 +28,8 @@ resource "bivrotha_property" "web" {
 - `niche_node` (String, Optional, forces replacement) Taxonomy node id (`GET /api/v1/network/taxonomy`), e.g. `commerce.fashion`.
 - `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
 - `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
+- `trusted_proxies` (List of String, Optional, updates in place) Egress IPs or CIDRs of your own
+  first-party proxy (up to 20); the edge reads the visitor's address from its `X-Forwarded-For`.
 
 ### Read-Only
 
