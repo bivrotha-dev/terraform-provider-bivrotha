@@ -35,6 +35,8 @@ resource "bivrotha_flag" "checkout" {
 - `variants` (String, Optional) JSON list of `{key, weight}`. Defaults to `[]`.
 - `audience` (String, Optional) Audience id to target.
 - `rollout_pct` (Number, Optional) Defaults to 100.
+- `guardrails` (String, Optional) JSON list of `{event, max_drop_pct}`: rollout guardrails compared before/after the rollout; a breach kills the flag. Defaults to `[]`.
+- `guardrail_baseline_days` (Number, Optional) Days before the rollout used as the guardrail baseline (1 to 28). Defaults to 7.
 
 ### Read-Only
 
