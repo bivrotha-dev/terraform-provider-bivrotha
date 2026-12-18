@@ -31,7 +31,7 @@ resource "bivrotha_warehouse_model" "orders" {
 
 - `name` (String, Required, forces replacement)
 - `property_id` (String, Required, forces replacement)
-- `driver` (String, Required) `postgres`, `mysql` or `bigquery`.
+- `driver` (String, Required) `postgres`, `mysql`, `bigquery`, `snowflake` or `databricks`.
 - `connection_id` (String, Optional, forces replacement) Self-serve warehouse connection.
 - `dsn_env` (String, Optional, deprecated) Operator-only `BV_WH_*` env var; refused unless the
   operator sets `BV_WH_ALLOW_DSN_ENV=1`. Use `connection_id`.
