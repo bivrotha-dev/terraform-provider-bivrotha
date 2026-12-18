@@ -10,4 +10,4 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   audiences, destinations, sources, catalogs, slots, computed traits, warehouse connections and
   consent purposes; provider `approval_id` (x-config-approval).
 - Reads `BIVROTHA_API_URL`, `BIVROTHA_TOKEN`, `BIVROTHA_ORG`; the `NET_*` names stay as fallbacks.
-- Resources for properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models and connections, experiments, catalogs, consent settings and SDK config.
+- Resources for properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models and connections, experiments, catalogs, consent settings, SDK config, event policy and schema settings.

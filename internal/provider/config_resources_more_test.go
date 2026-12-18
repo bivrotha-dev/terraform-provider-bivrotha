@@ -39,7 +39,8 @@ func TestNewConfigResourcesAreRegistered(t *testing.T) {
 			names[d.typ] = true
 		}
 	}
-	for _, n := range []string{"experiment", "catalog", "warehouse_connection", "consent_settings", "sdk_config", "event_policy"} {
+	for _, n := range []string{"experiment", "catalog", "warehouse_connection", "consent_settings",
+		"sdk_config", "event_policy", "schema_settings"} {
 		if !names[n] {
 			t.Errorf("%s not registered", n)
 		}
@@ -95,5 +96,20 @@ func TestPickPrefersNewEnvNames(t *testing.T) {
 	t.Setenv("BIVROTHA_ORG", "new")
 	if pick(types.StringNull(), "BIVROTHA_ORG", "NET_ORG") != "new" {
 		t.Fatal("new name first")
+	}
+}
+
+func TestSchemaSettingsRowPicksTheEvent(t *testing.T) {
+	rows := []map[string]any{
+		{"eventName": "a", "compatibility": "none", "sensitive": map[string]any{}},
+		{"eventName": "purchase", "compatibility": "minor",
+			"sensitive": map[string]any{"email": []any{"support"}}},
+	}
+	got := schemaSettingsRow(rows, "purchase")
+	if got["compatibility"] != "minor" || got["eventName"] != "purchase" {
+		t.Fatalf("got %v", got)
+	}
+	if schemaSettingsRow(rows, "missing") != nil {
+		t.Fatal("an event never saved has no state")
 	}
 }
