@@ -249,17 +249,20 @@ func TestProperty(t *testing.T) {
 	st := h.create(propertyModel{ID: types.StringUnknown(), OrgID: types.StringUnknown(), NicheNode: s("retail"),
 		SharingMode: s("network"), Environment: s("prod"), PublicKey: types.StringUnknown(),
 		Domains: types.ListUnknown(types.StringType), CreatedAt: types.StringUnknown(),
-		TrustedProxies: types.ListUnknown(types.StringType)})
+		TrustedProxies: types.ListUnknown(types.StringType), TestMode: types.BoolValue(true)})
 	m := get[propertyModel](t, st)
+	if !m.TestMode.ValueBool() {
+		t.Fatalf("test_mode was not created on: %+v", m)
+	}
 	if m.ID.IsNull() || m.OrgID.ValueString() != org || m.SharingMode.ValueString() != "network" || m.PublicKey.ValueString() != "pk_1" {
 		t.Fatalf("bad state %+v", m)
 	}
 	if _, ok := h.read(st); !ok {
 		t.Fatal("property vanished")
 	}
-	m.Environment, m.NicheNode = s("dev"), types.StringNull()
+	m.Environment, m.NicheNode, m.TestMode = s("dev"), types.StringNull(), types.BoolValue(false)
 	st = h.update(st, m)
-	if got := get[propertyModel](t, st); got.Environment.ValueString() != "dev" || !got.NicheNode.IsNull() || got.ID != m.ID {
+	if got := get[propertyModel](t, st); got.Environment.ValueString() != "dev" || !got.NicheNode.IsNull() || got.ID != m.ID || got.TestMode.ValueBool() {
 		t.Fatalf("update: %+v", got)
 	}
 	h.del(st)
