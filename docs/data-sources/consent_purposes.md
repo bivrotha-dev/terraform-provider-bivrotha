@@ -15,7 +15,7 @@ The consent purpose vocabulary. API: GET `/api/v1/consent/purposes`.
 data "bivrotha_consent_purposes" "all" {}
 
 output "consent_purposes_count" {
-  value = data.bivrotha_consent_purposes.all.count
+  value = data.bivrotha_consent_purposes.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "consent_purposes_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

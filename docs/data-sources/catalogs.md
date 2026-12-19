@@ -15,7 +15,7 @@ All recommendation catalogs. API: GET `/api/v1/catalogs`.
 data "bivrotha_catalogs" "all" {}
 
 output "catalogs_count" {
-  value = data.bivrotha_catalogs.all.count
+  value = data.bivrotha_catalogs.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "catalogs_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

@@ -15,7 +15,7 @@ All recommendation slots. API: GET `/api/v1/catalogs/slots`.
 data "bivrotha_recommendation_slots" "all" {}
 
 output "recommendation_slots_count" {
-  value = data.bivrotha_recommendation_slots.all.count
+  value = data.bivrotha_recommendation_slots.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "recommendation_slots_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

@@ -15,7 +15,7 @@ All properties of the org. API: GET `/api/v1/properties`.
 data "bivrotha_properties" "all" {}
 
 output "properties_count" {
-  value = data.bivrotha_properties.all.count
+  value = data.bivrotha_properties.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "properties_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

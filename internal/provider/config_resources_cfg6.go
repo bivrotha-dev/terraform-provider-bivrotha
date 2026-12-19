@@ -185,7 +185,7 @@ type listDataSource struct {
 
 type listModel struct {
 	Items types.String `tfsdk:"items"`
-	Count types.Int64  `tfsdk:"count"`
+	Count types.Int64  `tfsdk:"total"`
 }
 
 func listDS(typ, path, desc string, field ...string) func() datasource.DataSource {
@@ -218,7 +218,7 @@ func (d *listDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 		Description: d.desc + " `items` is a JSON list (use jsondecode).",
 		Attributes: map[string]schema.Attribute{
 			"items": schema.StringAttribute{Computed: true, Description: "The rows as JSON."},
-			"count": schema.Int64Attribute{Computed: true, Description: "Number of rows."},
+			"total": schema.Int64Attribute{Computed: true, Description: "Number of rows (`count` is reserved by Terraform)."},
 		},
 	}
 }

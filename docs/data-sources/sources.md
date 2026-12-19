@@ -15,7 +15,7 @@ All sources. API: GET `/api/v1/sources`.
 data "bivrotha_sources" "all" {}
 
 output "sources_count" {
-  value = data.bivrotha_sources.all.count
+  value = data.bivrotha_sources.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "sources_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

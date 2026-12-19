@@ -15,7 +15,7 @@ All audiences. API: GET `/api/v1/audiences`.
 data "bivrotha_audiences" "all" {}
 
 output "audiences_count" {
-  value = data.bivrotha_audiences.all.count
+  value = data.bivrotha_audiences.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "audiences_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

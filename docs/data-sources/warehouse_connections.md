@@ -15,7 +15,7 @@ All warehouse connections (no secrets). API: GET `/api/v1/warehouse/connections`
 data "bivrotha_warehouse_connections" "all" {}
 
 output "warehouse_connections_count" {
-  value = data.bivrotha_warehouse_connections.all.count
+  value = data.bivrotha_warehouse_connections.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "warehouse_connections_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

@@ -15,7 +15,7 @@ All computed traits. API: GET `/api/v1/computed-traits`.
 data "bivrotha_computed_traits" "all" {}
 
 output "computed_traits_count" {
-  value = data.bivrotha_computed_traits.all.count
+  value = data.bivrotha_computed_traits.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "computed_traits_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.

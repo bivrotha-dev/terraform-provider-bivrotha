@@ -15,7 +15,7 @@ All destinations. API: GET `/api/v1/destinations`.
 data "bivrotha_destinations" "all" {}
 
 output "destinations_count" {
-  value = data.bivrotha_destinations.all.count
+  value = data.bivrotha_destinations.all.total
 }
 ```
 
@@ -24,4 +24,4 @@ output "destinations_count" {
 ### Read-Only
 
 - `items` (String) The rows as a JSON list (use `jsondecode`).
-- `count` (Number) Number of rows.
+- `total` (Number) Number of rows.
