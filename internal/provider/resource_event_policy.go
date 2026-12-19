@@ -17,6 +17,7 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "schema_mode", api: "schemaMode", def: "warn", desc: "off, warn, quarantine or reject."},
 			{tf: "pii_mode", api: "piiMode", def: "redact", desc: "off, flag, redact or block. New properties start on redact."},
 			{tf: "session_timeout_seconds", api: "sessionTimeoutSeconds", kind: kNumber, def: float64(1800), desc: "Inactivity in seconds that ends a session (60 to 86400, EV-22)."},
+			{tf: "late_events", api: "lateEvents", kind: kJSON, def: "{}", desc: "When an old event is late and what it may trigger (EV-25), as JSON (use jsonencode): {lateAfterSeconds (60 to 86400, default 3600), action (mark or profile_only), journeysMaxAgeSeconds (60 to 34128000: replaces lateAfterSeconds), destinationsMaxAgeSeconds (60 to 34128000: events older than this are not sent to ads, crm, chat or automation destinations; null or unset = no limit)}."},
 			{tf: "unknown_events", api: "unknownEvents", desc: "What to do with an event no schema covers: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "clock_skew", api: "clockSkew", kind: kJSON, def: "{}", desc: "How sentAt corrects occurredAt (EV-28), as JSON (use jsonencode): {correct (bool, default true), maxSeconds (60 to 2592000, default 86400)}. correct = false accepts sentAt and ignores it; past maxSeconds the event keeps its occurredAt and the receipt says skewIgnored."},
@@ -40,7 +41,7 @@ func newEventPolicyResource() resource.Resource {
 				return nil, err
 			}
 			return vals{
-				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"],
+				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"], "lateEvents": r["lateEvents"],
 				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
 				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
 				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"],
@@ -61,6 +62,9 @@ func newEventPolicyResource() resource.Resource {
 			}
 			if v["clockSkew"] != nil {
 				body["clockSkew"] = v["clockSkew"]
+			}
+			if v["lateEvents"] != nil {
+				body["lateEvents"] = v["lateEvents"]
 			}
 			return nil, c.Do(ctx, http.MethodPut, "events/policy", q("propertyId", sv(v, "propertyId")), body, nil)
 		},
