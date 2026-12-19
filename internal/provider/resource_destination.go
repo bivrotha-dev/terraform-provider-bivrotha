@@ -15,7 +15,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -41,6 +43,11 @@ type destinationModel struct {
 	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
 	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
 	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
+	// Health thresholds (IN-17) and the health the delivery worker keeps, read only.
+	FailingAfter types.Int64   `tfsdk:"failing_after"`
+	PauseAfter   types.Int64   `tfsdk:"pause_after"`
+	DegradedRate types.Float64 `tfsdk:"degraded_rate"`
+	Health       types.String  `tfsdk:"health"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -74,6 +81,17 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
 			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
 				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
+			"failing_after": schema.Int64Attribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				Description:   "Failed batches in a row after which the destination's health is `failing` (1 to 10000). Unset: 20 for a new destination; an existing one keeps its current value."},
+			"pause_after": schema.Int64Attribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				Description:   "Failed batches in a row after which the destination is paused and holds its events for up to 72 hours (0 never pauses; at least failing_after). Unset: 200 for a new destination. Warehouse and streaming destinations never pause."},
+			"degraded_rate": schema.Float64Attribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
+				Description:   "Share of the last hour's delivery attempts that failed from which the health is `degraded` (above 0, at most 1). Unset: 0.05 for a new destination."},
+			"health": schema.StringAttribute{Computed: true,
+				Description: "Health the delivery worker keeps: `ok`, `degraded`, `failing`, `needs_reauth` or `paused`. Read only; POST /destinations/{id}/resume (resume_destination in MCP, `bivrotha destinations resume`) resumes a paused one, and so does replacing its config."},
 		},
 	}
 }
@@ -109,6 +127,7 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	if n, ok := row["maxAgeHours"].(float64); ok {
 		m.MaxAgeHours = types.Int64Value(int64(n))
 	}
+	m.fillHealth(row)
 	live, ok := row["config"].(map[string]any)
 	if !ok {
 		return
@@ -125,6 +144,32 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 			digests[k] = fmt.Sprint(v)
 		}
 		m.Config, _ = types.MapValueFrom(ctx, types.StringType, digests)
+	}
+}
+
+// fillHealth reads the thresholds and the state back from `health`; a row without it leaves them null.
+func (m *destinationModel) fillHealth(row map[string]any) {
+	h, _ := row["health"].(map[string]any)
+	m.Health = types.StringNull()
+	if s, ok := h["state"].(string); ok {
+		m.Health = types.StringValue(s)
+	}
+	if n, ok := h["failingAfter"].(float64); ok {
+		m.FailingAfter = types.Int64Value(int64(n))
+	}
+	if n, ok := h["pauseAfter"].(float64); ok {
+		m.PauseAfter = types.Int64Value(int64(n))
+	}
+	if n, ok := h["degradedRate"].(float64); ok {
+		m.DegradedRate = types.Float64Value(n)
+	}
+	for _, u := range []*types.Int64{&m.FailingAfter, &m.PauseAfter} {
+		if u.IsUnknown() {
+			*u = types.Int64Null()
+		}
+	}
+	if m.DegradedRate.IsUnknown() {
+		m.DegradedRate = types.Float64Null()
 	}
 }
 
@@ -155,6 +200,19 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
 		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
+	}
+	health := map[string]any{}
+	if !m.FailingAfter.IsNull() && !m.FailingAfter.IsUnknown() {
+		health["failingAfter"] = m.FailingAfter.ValueInt64()
+	}
+	if !m.PauseAfter.IsNull() && !m.PauseAfter.IsUnknown() {
+		health["pauseAfter"] = m.PauseAfter.ValueInt64()
+	}
+	if !m.DegradedRate.IsNull() && !m.DegradedRate.IsUnknown() {
+		health["degradedRate"] = m.DegradedRate.ValueFloat64()
+	}
+	if len(health) > 0 {
+		b["health"] = health
 	}
 	return b, nil
 }
@@ -254,10 +312,12 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddAttributeError(path.Root("filter"), "Invalid filter", err.Error())
 		return
 	}
-	if err := r.c.Do(ctx, http.MethodPut, "destinations/"+id, nil, body, nil); err != nil {
+	var row map[string]any
+	if err := r.c.Do(ctx, http.MethodPut, "destinations/"+id, nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Update destination failed", err.Error())
 		return
 	}
+	m.fillHealth(row)
 	if !m.Enabled.Equal(st.Enabled) {
 		if _, err := r.setEnabled(ctx, id, m.Enabled.ValueBool()); err != nil {
 			resp.Diagnostics.AddError("Set destination enabled failed", err.Error())
