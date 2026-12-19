@@ -15,8 +15,9 @@ func newSchemaSettingsResource() resource.Resource {
 		typ: "schema_settings",
 		desc: "Schema settings of one event name: which schema changes are allowed (none, " +
 			"minor, major) and which top-level attributes are sensitive, with the purposes allowed " +
-			"to keep each (EV-4, EV-5), and which fields describe an item, not the person (CS-59). " +
-			"Destroy restores the defaults (major, nothing sensitive, every field describes the person).",
+			"to keep each (EV-4, EV-5), which fields describe an item, not the person (CS-59), and which " +
+			"attributes make one fact so the edge drops a repeat of it (EV-18). Destroy restores the " +
+			"defaults (major, nothing sensitive, every field describes the person, no unique_by).",
 		fields: []field{
 			{tf: "event_name", api: "eventName", required: true, replace: true, desc: "Event name."},
 			{tf: "property_id", api: "propertyId", replace: true, desc: "Property these settings are for (EV-57). Unset: org-wide. A property's own row of an event replaces the org's for that property. Changing it creates a new resource."},
@@ -28,6 +29,10 @@ func newSchemaSettingsResource() resource.Resource {
 				"keeps the event and nothing is inferred from the field. Top-level names or dotted " +
 				"paths, array items without an index (items.title); event_name \"*\" is the " +
 				"default for every event. Use jsonencode."},
+			{tf: "unique_by", api: "uniqueBy", kind: kStrings, desc: "Up to 5 top-level attributes " +
+				"(required scalar fields of the event's schema) whose values make one fact: the edge " +
+				"gives every event of this name a dedupe key from them, and a second event with the " +
+				"same key is a duplicate of the first (EV-18)."},
 		},
 		id: func(v vals) string { return scopedID(sv(v, "propertyId"), sv(v, "eventName")) },
 		fromID: func(id string) vals {
@@ -61,10 +66,15 @@ func newSchemaSettingsResource() resource.Resource {
 			if v["subjectMatter"] != nil {
 				body["subjectMatter"] = v["subjectMatter"]
 			}
+			// the plan is the whole list: leaving unique_by out clears it
+			body["uniqueBy"] = []any{}
+			if v["uniqueBy"] != nil {
+				body["uniqueBy"] = v["uniqueBy"]
+			}
 			return nil, c.Do(ctx, http.MethodPut, "schemas/settings", nil, body, nil)
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
-			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}}
+			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}, "uniqueBy": []any{}}
 			if p := sv(v, "propertyId"); p != "" {
 				body["propertyId"] = p
 			}
@@ -93,6 +103,10 @@ func schemaSettingsRowFor(rows []map[string]any, name, property string) vals {
 			}
 			if property != "" {
 				out["propertyId"] = property
+			}
+			// an empty list reads as unset, so a config without unique_by plans no change
+			if u, ok := r["uniqueBy"].([]any); ok && len(u) > 0 {
+				out["uniqueBy"] = u
 			}
 			return out
 		}

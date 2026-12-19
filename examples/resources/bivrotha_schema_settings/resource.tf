@@ -5,6 +5,7 @@ resource "bivrotha_schema_settings" "purchase" {
     email = ["support"]
     phone = []
   })
+  unique_by = ["order_id"]
 }
 
 # fields that describe an item: a listing title with the word "kids" is not held back

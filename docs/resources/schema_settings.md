@@ -2,7 +2,7 @@
 page_title: "bivrotha_schema_settings Resource - bivrotha"
 subcategory: ""
 description: |-
-  Schema settings of one event name: allowed schema changes, sensitive fields and item fields. Destroy restores the defaults.
+  Schema settings of one event name: allowed schema changes, sensitive fields, item fields and the attributes that make one fact. Destroy restores the defaults.
 ---
 
 # bivrotha_schema_settings (Resource)
@@ -12,7 +12,11 @@ top-level attributes are sensitive, with the purposes allowed to keep each. The 
 sensitive attribute for every other purpose. `subject_matter` (CS-59) marks the fields that
 describe an item, not the person: a sensitive word in a product title then keeps the event, and
 nothing is inferred from that field. Destroy restores the defaults (`major`, nothing sensitive,
-every field describes the person).
+every field describes the person, no `unique_by`).
+
+`unique_by` is natural-key dedupe (EV-18): the edge joins the values of these attributes into a
+dedupe key for every event of this name that carries none, and a second event with the same key is
+a duplicate of the first. Each attribute must be a required scalar field of the event's schema.
 
 API: GET/PUT `/api/v1/schemas/settings`.
 
@@ -26,6 +30,7 @@ resource "bivrotha_schema_settings" "purchase" {
     email = ["support"]
     phone = []
   })
+  unique_by = ["order_id"]
 }
 
 # fields that describe an item: a listing title with the word "kids" is not held back
@@ -52,6 +57,8 @@ resource "bivrotha_schema_settings" "listing_view" {
 - `subject_matter` (String (JSON), Optional) Attribute path to `"item"`: the field describes a
   thing, not the person. Top-level names or dotted paths; array items are written without an index
   (`items.brand`). `event_name = "*"` is the default row for every event.
+- `unique_by` (List of String, Optional) Up to 5 attributes whose values make one fact (natural-key
+  dedupe). Leaving it out clears the list.
 
 ### Read-Only
 
