@@ -1,6 +1,12 @@
 # Terraform Provider for Bivrotha
 
-Manage Bivrotha properties, sources, destinations, audiences, event schemas, transformations, flags, predictions, journeys, identity rules, network handoff, warehouse models, connections and exports, members, connector sources, experiments, recommendation catalogs, slots and feeds, computed traits, preference definitions, consent settings and SDK config as code with Terraform. This is the same coverage as `bivrotha apply`, and a Pulumi package is generated from this provider.
+Manage Bivrotha properties, sources, destinations, audiences, event schemas, transformations, flags, predictions, journeys, identity rules, network handoff, warehouse models, connections and exports, members, connector sources, experiments, recommendation catalogs, slots and feeds, computed traits, preference definitions, consent settings and SDK config as code with Terraform. A Pulumi package is generated from this provider. Which `bivrotha apply` YAML kind each resource matches is in [config coverage](https://bivrotha.com/docs/reference/config-coverage).
+
+<!-- facts:terraform-coverage:terraform:start -->
+Resources (31): `bivrotha_aspect_override`, `bivrotha_audience`, `bivrotha_catalog`, `bivrotha_catalog_feed`, `bivrotha_computed_trait`, `bivrotha_connector_source`, `bivrotha_consent_settings`, `bivrotha_destination`, `bivrotha_event_policy`, `bivrotha_experiment`, `bivrotha_flag`, `bivrotha_handoff`, `bivrotha_identity_rules`, `bivrotha_journey`, `bivrotha_lookalike_config`, `bivrotha_lookalike_seed`, `bivrotha_member`, `bivrotha_member_policy`, `bivrotha_prediction`, `bivrotha_preference_centre`, `bivrotha_preference_definition`, `bivrotha_property`, `bivrotha_recommendation_slot`, `bivrotha_schema`, `bivrotha_schema_settings`, `bivrotha_sdk_config`, `bivrotha_source`, `bivrotha_transformation`, `bivrotha_warehouse_connection`, `bivrotha_warehouse_export`, `bivrotha_warehouse_model`.
+
+Data sources (11): `bivrotha_audiences`, `bivrotha_catalogs`, `bivrotha_computed_traits`, `bivrotha_consent_purposes`, `bivrotha_destinations`, `bivrotha_properties`, `bivrotha_property`, `bivrotha_recommendation_slots`, `bivrotha_schema`, `bivrotha_sources`, `bivrotha_warehouse_connections`.
+<!-- facts:terraform-coverage:terraform:end -->
 
 ## Usage
 
