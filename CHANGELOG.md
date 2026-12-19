@@ -2,6 +2,12 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [Unreleased]
+
+### Added
+
+- Resource `bivrotha_org` (PATCH `/api/v1/orgs/{id}`): the org's notice contacts by category (`technical_contacts`, `billing_contacts`, `security_contacts`, `privacy_contacts`; up to 10 emails each). A category left out is empty and goes to the org owners; destroy leaves the org as it is.
+
 ## 0.4.0 - 2026-12-18
 
 ### Added
