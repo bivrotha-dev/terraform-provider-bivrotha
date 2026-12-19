@@ -28,6 +28,8 @@ resource "bivrotha_member" "reviewer" {
 - `role` (String, Required) `owner`, `admin`, `analyst`, `developer`, `approver` or `viewer`.
 - `property_id` (String, Optional, forces replacement)
 - `environment` (String, Optional) `dev`, `staging` or `prod`.
+- `purposes` (List of String, Optional) Limit the grant to these purposes (for example `analytics`); it then reaches only resources that declare a purpose.
+- `collaboration_id` (String, Optional) Limit the grant to one data collaboration.
 
 ### Read-Only
 
