@@ -1,0 +1,46 @@
+package provider
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+func newWarehouseExportResource() resource.Resource {
+	return &docResource{
+		typ:  "warehouse_export",
+		desc: "A scheduled warehouse export (PRO-13, WH-2). Only `active` changes in place; any design change replaces it (the next run starts from the beginning of the dataset).",
+		fields: []field{
+			{tf: "name", api: "name", required: true, replace: true, desc: "Export name."},
+			{tf: "connection_id", api: "connectionId", required: true, replace: true, desc: "Warehouse connection id."},
+			{tf: "dataset", api: "dataset", required: true, replace: true, desc: "events, profiles, audience_membership or consent_receipts."},
+			{tf: "format", api: "format", def: "ndjson.gz", replace: true, desc: "ndjson.gz or csv."},
+			{tf: "prefix", api: "prefix", def: "", replace: true, desc: "Object key prefix."},
+			{tf: "purpose", api: "purpose", replace: true, desc: "Consent purpose the export runs under."},
+			{tf: "interval_seconds", api: "intervalSeconds", kind: kNumber, replace: true, desc: "Run interval in seconds."},
+			{tf: "active", api: "active", kind: kBool, def: true, desc: "Whether the export runs."},
+		},
+		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
+			return c.findIn(ctx, "warehouse/exports", nil, "id", sv(v, "$id"))
+		},
+		write: func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
+			if prior != nil {
+				id := sv(prior, "$id")
+				return vals{"id": id}, c.Do(ctx, http.MethodPatch, "warehouse/exports/"+id, nil, vals{"active": v["active"]}, nil)
+			}
+			var out vals
+			if err := c.Do(ctx, http.MethodPost, "warehouse/exports", nil, without(v, "active"), &out); err != nil {
+				return nil, err
+			}
+			if a, ok := v["active"].(bool); ok && !a {
+				err := c.Do(ctx, http.MethodPatch, "warehouse/exports/"+sv(out, "id"), nil, vals{"active": false}, nil)
+				return out, err
+			}
+			return out, nil
+		},
+		del: func(ctx context.Context, c *Client, v vals) error {
+			return c.Do(ctx, http.MethodDelete, "warehouse/exports/"+sv(v, "$id"), nil, nil, nil)
+		},
+	}
+}

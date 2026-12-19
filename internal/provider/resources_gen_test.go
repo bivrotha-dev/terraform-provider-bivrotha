@@ -1,0 +1,95 @@
+package provider
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+// The provider's types before the one-file-per-resource split; a new one is added here.
+var wantResources = []string{
+	"bivrotha_aspect_override", "bivrotha_audience", "bivrotha_catalog", "bivrotha_catalog_feed",
+	"bivrotha_computed_trait", "bivrotha_connector_source", "bivrotha_consent_settings",
+	"bivrotha_destination", "bivrotha_event_policy", "bivrotha_experiment", "bivrotha_flag",
+	"bivrotha_handoff", "bivrotha_identity_rules", "bivrotha_journey", "bivrotha_lookalike_config",
+	"bivrotha_lookalike_seed", "bivrotha_member", "bivrotha_member_policy", "bivrotha_prediction",
+	"bivrotha_preference_centre", "bivrotha_preference_definition", "bivrotha_property",
+	"bivrotha_recommendation_slot", "bivrotha_schema", "bivrotha_schema_settings", "bivrotha_sdk_config",
+	"bivrotha_source", "bivrotha_transformation", "bivrotha_warehouse_connection",
+	"bivrotha_warehouse_export", "bivrotha_warehouse_model",
+}
+
+var wantDataSources = []string{
+	"bivrotha_audiences", "bivrotha_catalogs", "bivrotha_computed_traits", "bivrotha_consent_purposes",
+	"bivrotha_destinations", "bivrotha_properties", "bivrotha_property", "bivrotha_recommendation_slots",
+	"bivrotha_schema", "bivrotha_sources", "bivrotha_warehouse_connections",
+}
+
+func TestProviderRegistersTheSameTypesAsBeforeTheSplit(t *testing.T) {
+	ctx := context.Background()
+	p := &bivrothaProvider{}
+	var res, ds []string
+	for _, f := range p.Resources(ctx) {
+		var m resource.MetadataResponse
+		f().Metadata(ctx, resource.MetadataRequest{ProviderTypeName: "bivrotha"}, &m)
+		res = append(res, m.TypeName)
+	}
+	for _, f := range p.DataSources(ctx) {
+		var m datasource.MetadataResponse
+		f().Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: "bivrotha"}, &m)
+		ds = append(ds, m.TypeName)
+	}
+	sort.Strings(res)
+	sort.Strings(ds)
+	if !reflect.DeepEqual(res, wantResources) {
+		t.Errorf("resources:\n got %v\nwant %v", res, wantResources)
+	}
+	if !reflect.DeepEqual(ds, wantDataSources) {
+		t.Errorf("data sources:\n got %v\nwant %v", ds, wantDataSources)
+	}
+}
+
+// Every constructor in the package is in resources_gen.go and nothing else is: a new file that is
+// not listed fails here with the command that lists it.
+func TestGeneratedListsAreUpToDate(t *testing.T) {
+	re := regexp.MustCompile(`(?m)^func (new\w+(?:Resource\(\) resource\.Resource|DataSource\(\) datasource\.DataSource))\b`)
+	name := regexp.MustCompile(`^new\w+`)
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") || f == "resources_gen.go" {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range re.FindAllSubmatch(src, -1) {
+			want = append(want, name.FindString(string(m[1])))
+		}
+	}
+	gen, err := os.ReadFile("resources_gen.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range regexp.MustCompile(`(?m)^\t\t(new\w+),$`).FindAllSubmatch(gen, -1) {
+		got = append(got, string(m[1]))
+	}
+	sort.Strings(want)
+	sort.Strings(got)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("resources_gen.go is stale: run `go generate ./...` in sdk/terraform\n got %v\nwant %v", got, want)
+	}
+}

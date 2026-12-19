@@ -1,0 +1,34 @@
+package provider
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+func newComputedTraitResource() resource.Resource {
+	return &docResource{
+		typ:  "computed_trait",
+		desc: "A computed trait (PRO-11): a counter or aggregate over events, returned on the profile.",
+		fields: []field{
+			{tf: "name", api: "name", required: true, replace: true, desc: "Trait name (^[a-z][a-z0-9_]{0,63}$)."},
+			{tf: "event", api: "event", required: true, desc: "Event name."},
+			{tf: "where", api: "where", kind: kJSON, def: "[]", desc: "JSON list of {path, op, value}."},
+			{tf: "field", api: "property", desc: "Event field aggregated (needed except for count and last_at)."},
+			{tf: "agg", api: "agg", required: true, desc: "Aggregate (count, sum, avg, min, max, last, last_at, ...)."},
+			{tf: "window_days", api: "windowDays", kind: kNumber, required: true, desc: "Window, 1-366 days."},
+		},
+		id:     func(v vals) string { return sv(v, "name") },
+		fromID: func(id string) vals { return vals{"name": id} },
+		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
+			return c.findIn(ctx, "computed-traits", nil, "name", sv(v, "name"))
+		},
+		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
+			return nil, c.Do(ctx, http.MethodPut, "computed-traits", nil, without(v), nil)
+		},
+		del: func(ctx context.Context, c *Client, v vals) error {
+			return c.Do(ctx, http.MethodDelete, "computed-traits", q("name", sv(v, "name")), nil, nil)
+		},
+	}
+}

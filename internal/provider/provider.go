@@ -97,37 +97,19 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 	resp.DataSourceData = c
 }
 
+// Resources and DataSources return the generated lists (resources_gen.go): every constructor
+// `func new<Name>Resource() resource.Resource` and `func new<Name>DataSource() datasource.DataSource`
+// in this package. A resource or data source is one file (resource_<name>.go, datasource_<name>.go);
+// `go generate ./...` lists it, with no edit here.
+//
+//go:generate go run ./gen
+
 func (p *bivrothaProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
-		newPropertyResource, newSourceResource, newDestinationResource,
-		newAudienceResource, newSchemaResource, newTransformationResource,
-		// config as code (CFG-1, CFG-6)
-		newFlagResource, newPredictionResource, newJourneyResource, newIdentityRulesResource,
-		newHandoffResource, newWarehouseModelResource, newMemberResource, newConnectorSourceResource,
-		newExperimentResource, newCatalogResource, newWarehouseConnectionResource,
-		newConsentSettingsResource, newSdkConfigResource, newEventPolicyResource,
-		newRecommendationSlotResource, newCatalogFeedResource, newComputedTraitResource,
-		newWarehouseExportResource, newPreferenceDefinitionResource,
-		newSchemaSettingsResource, newMemberPolicyResource, newPreferenceCentreResource,
-		// lookalikes (docs/lookalikes.md)
-		newLookalikeConfigResource, newLookalikeSeedResource, newAspectOverrideResource,
-	}
+	return generatedResources()
 }
 
 func (p *bivrothaProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{
-		newPropertyDataSource, newSchemaDataSource,
-		// list data sources over the management API (CFG-6)
-		listDS("properties", "properties", "All properties of the org."),
-		listDS("audiences", "audiences", "All audiences."),
-		listDS("destinations", "destinations", "All destinations."),
-		listDS("sources", "sources", "All sources."),
-		listDS("catalogs", "catalogs", "All recommendation catalogs."),
-		listDS("recommendation_slots", "catalogs/slots", "All recommendation slots."),
-		listDS("computed_traits", "computed-traits", "All computed traits."),
-		listDS("warehouse_connections", "warehouse/connections", "All warehouse connections (no secrets)."),
-		listDS("consent_purposes", "consent/purposes", "The consent purpose vocabulary.", "purposes"),
-	}
+	return generatedDataSources()
 }
 
 // base carries the configured client into every resource and data source.
