@@ -35,6 +35,9 @@ type destinationModel struct {
 	Filter       types.String `tfsdk:"filter"`
 	// CaptureBodies: off | failed | all, how long-lived request and reply bodies are kept (7 days).
 	CaptureBodies types.String `tfsdk:"capture_bodies"`
+	// GroupID: the group the destination belongs to; it receives only that group's events. Fixed once created.
+	GroupID    types.String `tfsdk:"group_id"`
+	GroupMatch types.String `tfsdk:"group_match"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -63,6 +66,12 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				// No static default: a new destination gets the API default (`failed`), an existing one keeps what it reads back.
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
+			"group_id": schema.StringAttribute{Optional: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Make it a destination of this group: it receives only events of the group (or of its members, see `group_match`). Unset = the whole organization. The group cannot change, so changing it replaces the destination."},
+			"group_match": schema.StringAttribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				Description:   "With `group_id`: `event` (the event names the group), `member` (the profile is a member of the group) or `either` (default)."},
 		},
 	}
 }
@@ -90,6 +99,16 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	m.fillScope(ctx, row)
 	if c, ok := row["captureBodies"].(string); ok {
 		m.CaptureBodies = types.StringValue(c)
+	}
+	if g, ok := row["groupId"].(string); ok && g != "" {
+		m.GroupID = types.StringValue(g)
+	} else {
+		m.GroupID = types.StringNull()
+	}
+	if g, ok := row["groupMatch"].(string); ok && g != "" {
+		m.GroupMatch = types.StringValue(g)
+	} else if m.GroupMatch.IsUnknown() {
+		m.GroupMatch = types.StringNull()
 	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
@@ -131,6 +150,12 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.CaptureBodies.IsNull() && !m.CaptureBodies.IsUnknown() {
 		b["captureBodies"] = m.CaptureBodies.ValueString()
+	}
+	if !m.GroupID.IsNull() && !m.GroupID.IsUnknown() {
+		b["groupId"] = m.GroupID.ValueString()
+		if !m.GroupMatch.IsNull() && !m.GroupMatch.IsUnknown() {
+			b["groupMatch"] = m.GroupMatch.ValueString()
+		}
 	}
 	return b, nil
 }
