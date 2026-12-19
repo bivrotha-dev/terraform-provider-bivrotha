@@ -2,14 +2,14 @@
 page_title: "bivrotha_member Resource - bivrotha"
 subcategory: ""
 description: |-
-  A member's role grant, org-wide or for one property. The management API has no route to remove a member yet, so destroy leaves the grant in place and shows a warning.
+  A member's role grant, org-wide or for one property. Destroy removes the person from the organization (the API answers 200 with a summary of the tokens, approvals and work it settled; older servers answer 204) and is refused while the person holds other grants there, because the API removes a member with all of them.
 ---
 
 # bivrotha_member (Resource)
 
-A member's role grant, org-wide or for one property. The management API has no route to remove a member yet, so destroy leaves the grant in place and shows a warning.
+A member's role grant, org-wide or for one property. Destroy removes the person from the organization (the API answers 200 with a summary of the tokens, approvals and work it settled; older servers answer 204) and is refused while the person holds other grants there, because the API removes a member with all of them.
 
-API: GET/POST `/api/v1/users`.
+API: GET/POST `/api/v1/users`, DELETE `/api/v1/users/{id}`.
 
 ## Example Usage
 

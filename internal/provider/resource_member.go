@@ -2,16 +2,17 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func newMemberResource() resource.Resource {
 	return &docResource{
-		typ:        "member",
-		desc:       "A member's role grant (org-wide or for one property). The user must have signed up.",
-		deleteNote: "The management API has no member removal route yet; the grant was left in place. Remove it in the dashboard.",
+		typ:  "member",
+		desc: "A member's role grant (org-wide or for one property). The user must have signed up.",
 		fields: []field{
 			{tf: "email", api: "email", required: true, replace: true, desc: "User email."},
 			{tf: "role", api: "role", required: true, desc: "owner, admin, analyst, developer, approver, viewer or billing."},
@@ -54,6 +55,29 @@ func newMemberResource() resource.Resource {
 				}
 			}
 			return nil, c.Do(ctx, http.MethodPost, "users", nil, body, nil)
+		},
+		// DELETE /users/{id} removes the person from the org (every scope) and answers 200 with what
+		// became of their tokens and work (older servers: 204); both count as removed.
+		del: func(ctx context.Context, c *Client, v vals) error {
+			var rows []vals
+			if err := c.Do(ctx, http.MethodGet, "users", nil, nil, &rows); err != nil {
+				return err
+			}
+			var id string
+			held := 0
+			for _, r := range rows {
+				if sv(r, "email") == sv(v, "email") {
+					held++
+					id = sv(r, "userId")
+				}
+			}
+			if held == 0 {
+				return nil
+			}
+			if held > 1 {
+				return fmt.Errorf("%s holds %d grants in the organization and the API removes a member with all of them; remove the other grants from the configuration first or remove the member in the dashboard", sv(v, "email"), held)
+			}
+			return c.Do(ctx, http.MethodDelete, "users/"+url.PathEscape(id), nil, nil, nil)
 		},
 	}
 }

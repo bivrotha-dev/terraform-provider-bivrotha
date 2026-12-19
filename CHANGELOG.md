@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
 - Resources `bivrotha_service_account` (POST/PATCH/DELETE `/api/v1/service-accounts`; tokens stay with the CLI and API) and `bivrotha_scim_group_mappings` (GET/PUT `/api/v1/scim/group-mappings`; one per org). `bivrotha_member` takes `purposes` and `collaboration_id`.
 - Resource `bivrotha_org` (PATCH `/api/v1/orgs/{id}`): the org's notice contacts by category (`technical_contacts`, `billing_contacts`, `security_contacts`, `privacy_contacts`; up to 10 emails each). A category left out is empty and goes to the org owners; destroy leaves the org as it is.
 - Resource `bivrotha_property_origins` (GET/PUT `/api/v1/properties/{id}/origins`; import by property id): the extension, desktop-webview and `native` origins a property accepts besides its websites.
