@@ -17,6 +17,7 @@ API: GET/PUT/DELETE `/api/v1/catalogs`.
 resource "bivrotha_catalog" "shop" {
   name        = "shop"
   description = "Products for recommendations"
+  sell_score  = jsonencode({ enabled = true, horizonDays = 30 })
 }
 ```
 
@@ -26,6 +27,7 @@ resource "bivrotha_catalog" "shop" {
 
 - `name` (String, Required, forces replacement)
 - `description` (String, Optional)
+- `sell_score` (String (JSON), Optional) Sell-through score (MK-38): {enabled, horizonDays} with horizonDays 7-90 (default 30). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting.
 
 ### Read-Only
 

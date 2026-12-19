@@ -30,7 +30,7 @@ resource "bivrotha_recommendation_slot" "home" {
 - `catalog` (String, Required)
 - `strategy` (String, Optional) Default `for_you`.
 - `filters` (String, Optional) JSON.
-- `rules` (String, Optional) JSON.
+- `rules` (String, Optional) JSON: pin, boost, bury, diversity. A boost or bury entry may carry `op` eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock.
 - `limit` (Number, Optional) Default 10.
 - `flag_key` (String, Optional)
 - `variant_strategies` (String, Optional) JSON: variant -> strategy.
