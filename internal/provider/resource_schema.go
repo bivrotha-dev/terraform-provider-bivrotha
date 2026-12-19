@@ -19,6 +19,7 @@ type schemaResource struct{ base }
 type schemaModel struct {
 	ID             types.String `tfsdk:"id"`
 	EventName      types.String `tfsdk:"event_name"`
+	PropertyID     types.String `tfsdk:"property_id"`
 	JSONSchema     types.String `tfsdk:"json_schema"`
 	DefaultSharing types.String `tfsdk:"default_sharing"`
 	Version        types.Int64  `tfsdk:"version"`
@@ -33,10 +34,11 @@ func (r *schemaResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "An event schema. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings.",
+		Description: "An event schema, org-wide or (property_id) one property's own. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings; a property's schema only its own.",
 		Attributes: map[string]schema.Attribute{
-			"id":              computedStr("Same as event_name."),
+			"id":              computedStr("Same as event_name, or <property_id>/<event_name> for a property's schema."),
 			"event_name":      schema.StringAttribute{Required: true, Description: "Event name (snake/dot case).", PlanModifiers: replaceStr()},
+			"property_id":     schema.StringAttribute{Optional: true, Description: "Property this schema is for (EV-57). Unset: org-wide. A property's own schema of an event replaces the org's for that property, and has its own versions. Changing it creates a new resource.", PlanModifiers: replaceStr()},
 			"json_schema":     schema.StringAttribute{Required: true, Description: "JSON Schema as a JSON object string (use jsonencode)."},
 			"default_sharing": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private or network."},
 			"version":         schema.Int64Attribute{Computed: true, Description: "Latest version."},
@@ -47,7 +49,8 @@ func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 
 func (m *schemaModel) fill(row map[string]any) {
 	m.EventName, m.DefaultSharing, m.Status = str(row, "eventName"), str(row, "defaultSharing"), str(row, "status")
-	m.ID = m.EventName
+	m.PropertyID = str(row, "propertyId")
+	m.ID = types.StringValue(scopedID(m.PropertyID.ValueString(), m.EventName.ValueString()))
 	m.JSONSchema = jsonValue(m.JSONSchema, row["jsonSchema"])
 	if v, ok := row["version"].(float64); ok {
 		m.Version = types.Int64Value(int64(v))
@@ -61,6 +64,9 @@ func (r *schemaResource) put(ctx context.Context, m *schemaModel) error {
 	}
 	var row map[string]any
 	body := map[string]any{"eventName": m.EventName.ValueString(), "jsonSchema": js, "defaultSharing": m.DefaultSharing.ValueString()}
+	if p := m.PropertyID.ValueString(); p != "" {
+		body["propertyId"] = p
+	}
 	if err := r.c.Do(ctx, http.MethodPut, "schemas", nil, body, &row); err != nil {
 		return err
 	}
@@ -94,11 +100,23 @@ func (r *schemaResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
-func getSchema(ctx context.Context, c *Client, name string) (map[string]any, error) {
+// getSchema reads the property's own schema of the event (property set) or the org-wide one. The
+// API resolves a property's read to the org's schema when it has none of its own: that is not this
+// resource's state, so it reads as gone.
+func getSchema(ctx context.Context, c *Client, name, property string) (map[string]any, error) {
 	var row map[string]any
-	err := c.Do(ctx, http.MethodGet, "schemas", url.Values{"event": {name}}, nil, &row)
+	query := url.Values{"event": {name}}
+	if property != "" {
+		query.Set("propertyId", property)
+	}
+	err := c.Do(ctx, http.MethodGet, "schemas", query, nil, &row)
 	if isNotFound(err) {
 		return nil, nil
+	}
+	if err == nil && property != "" {
+		if own, _ := row["propertyId"].(string); own != property {
+			return nil, nil
+		}
 	}
 	return row, err
 }
@@ -109,7 +127,8 @@ func (r *schemaResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	row, err := getSchema(ctx, r.c, m.ID.ValueString())
+	property, name := splitScopedID(m.ID.ValueString())
+	row, err := getSchema(ctx, r.c, name, property)
 	if err != nil {
 		resp.Diagnostics.AddError("Read schema failed", err.Error())
 		return
@@ -129,7 +148,11 @@ func (r *schemaResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 	// Removes every version of the event's schema and its mappings.
-	err := r.c.Do(ctx, http.MethodDelete, "schemas", url.Values{"event": {m.EventName.ValueString()}}, nil, nil)
+	query := url.Values{"event": {m.EventName.ValueString()}}
+	if p := m.PropertyID.ValueString(); p != "" {
+		query.Set("propertyId", p)
+	}
+	err := r.c.Do(ctx, http.MethodDelete, "schemas", query, nil, nil)
 	var ae *APIError
 	if err != nil && !(errors.As(err, &ae) && ae.Status == http.StatusNotFound) {
 		resp.Diagnostics.AddError("Delete schema failed", err.Error())
