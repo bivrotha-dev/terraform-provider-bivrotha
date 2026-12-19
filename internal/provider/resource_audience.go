@@ -25,6 +25,11 @@ type audienceModel struct {
 	Purpose    types.String `tfsdk:"purpose"`
 	Usage      types.String `tfsdk:"usage"`
 	KMin       types.Int64  `tfsdk:"k_min"`
+	// EnterAfterSecs and ExitGraceSecs (AJ-16): the dwell time and the exit grace.
+	EnterAfterSecs types.Int64 `tfsdk:"enter_after_secs"`
+	ExitGraceSecs  types.Int64 `tfsdk:"exit_grace_secs"`
+	// Emit (AJ-17) says how a change is applied; the API does not store it, so state keeps what was configured.
+	Emit types.String `tfsdk:"emit"`
 	// DashboardURL (OP-33): where the audience is in the dashboard.
 	DashboardURL types.String `tfsdk:"dashboard_url"`
 }
@@ -41,13 +46,16 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "An audience (segment) definition.",
 		Attributes: map[string]schema.Attribute{
-			"id":            computedStr("Audience id."),
-			"dashboard_url": dashboardURLAttr(),
-			"name":          schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition":    schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
-			"purpose":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
-			"usage":         schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
-			"k_min":         schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+			"id":               computedStr("Audience id."),
+			"dashboard_url":    dashboardURLAttr(),
+			"name":             schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition":       schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
+			"purpose":          schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"usage":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
+			"k_min":            schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+			"enter_after_secs": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must match before entering (0 = at once, at most 604800). A person who stops matching sooner never enters and no audience_entered is sent."},
+			"exit_grace_secs":  schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must stop matching before leaving (0 = at once, at most 604800). A person who matches again sooner never leaves and no audience_exited is sent."},
+			"emit":             schema.StringAttribute{Optional: true, Description: "all (default) or none. With none, a change to the definition is applied to everyone already in or out of the audience without audience_entered / audience_exited, destination messages or journeys. Not stored by the API."},
 		},
 	}
 }
@@ -62,6 +70,12 @@ func (m *audienceModel) fill(row map[string]any) {
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
 	}
+	if v, ok := row["enterAfterSecs"].(float64); ok {
+		m.EnterAfterSecs = types.Int64Value(int64(v))
+	}
+	if v, ok := row["exitGraceSecs"].(float64); ok {
+		m.ExitGraceSecs = types.Int64Value(int64(v))
+	}
 }
 
 func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel, diags *diag.Diagnostics) error {
@@ -73,6 +87,15 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	body := map[string]any{"name": m.Name.ValueString(), "definition": def, "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
 	if u := m.Usage.ValueString(); u != "" {
 		body["usage"] = u
+	}
+	if !m.EnterAfterSecs.IsNull() && !m.EnterAfterSecs.IsUnknown() {
+		body["enterAfterSecs"] = m.EnterAfterSecs.ValueInt64()
+	}
+	if !m.ExitGraceSecs.IsNull() && !m.ExitGraceSecs.IsUnknown() {
+		body["exitGraceSecs"] = m.ExitGraceSecs.ValueInt64()
+	}
+	if e := m.Emit.ValueString(); e != "" {
+		body["emit"] = e
 	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err
