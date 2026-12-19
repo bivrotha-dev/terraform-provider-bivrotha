@@ -206,4 +206,9 @@ func TestMemberAndIdentityRules(t *testing.T) {
 	if !ok || len(attrs(t, st)["priority"].([]any)) != 2 || f.rules == nil {
 		t.Fatalf("rules: %v", attrs(t, st))
 	}
+	// the shared-device cap travels in the same limits object (EV-85)
+	docCreate(t, r, map[string]any{"priority": []any{"account_id"}, "limits": `{"account_id_per_property_id":2}`})
+	if l, _ := f.rules["limits"].(map[string]any); l["account_id_per_property_id"] != float64(2) {
+		t.Fatalf("the cap was not sent: %v", f.rules["limits"])
+	}
 }
