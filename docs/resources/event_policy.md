@@ -26,6 +26,15 @@ resource "bivrotha_event_policy" "shop" {
     page_view = { sampleRate = 0.25 }
     search    = { dailyBudget = 50000 }
   })
+
+  # the PII guard (EV-65, EV-66)
+  pii_kinds = jsonencode({ secret = "redact", email = "flag" })
+  pii_rules = jsonencode([
+    { name = "order_ref", pattern = "ORD-[0-9]{8}", action = "flag" },
+  ])
+  pii_allow        = ["attributes.support_email"]
+  url_strip_params = ["token", "code", "sid"]
+  pii_subject_ids  = "block"
 }
 ```
 
@@ -44,6 +53,21 @@ resource "bivrotha_event_policy" "shop" {
 - `rules` (String (JSON), Optional) Event name (or `*`) to `{sampleRate, dailyBudget, schemaMode,
   piiMode}`. `schemaMode` (`off`, `warn`, `quarantine`, `reject`) and `piiMode` (`off`, `flag`,
   `redact`, `block`) are that event's own and win over the property's.
+- `pii_kinds` (String (JSON), Optional) Per-kind action that overrides `pii_mode`: `email`, `phone`,
+  `card`, `secret` or `ip` to `off`, `flag`, `redact` or `block` (EV-65).
+- `pii_rules` (String (JSON), Optional) Your own PII patterns, at most 20: a list of `{name, pattern,
+  action}`. `name` is lower case (`a-z`, `0-9`, `_`), `pattern` is RE2 (no lookaround or
+  backreferences; the API refuses them with `invalid_pattern`), `action` is `off`, `flag`, `redact`
+  or `block`. A match reports as `pii:<name>` (EV-65).
+- `pii_allow` (List of String, Optional) Field paths the PII guard skips, at most 200:
+  `attributes.support_email`, `attributes.items[].contact`, `context.pageUrl`, `eventName`. `*`
+  matches one segment (EV-65).
+- `url_strip_params` (List of String, Optional) Query and fragment parameters removed from
+  `context.pageUrl` and `context.referrer`, at most 50, case-insensitive. Unset uses the default list
+  (`email`, `e-mail`, `token`, `code`, `key`, `password`, `auth`, `access_token`, `id_token`,
+  `session`); an empty list turns stripping off (EV-66).
+- `pii_subject_ids` (String, Optional) What an email-shaped `subject.accountId` or
+  `propertyIdScoped` does: `warn` (default) or `block` (EV-66).
 
 ### Read-Only
 
