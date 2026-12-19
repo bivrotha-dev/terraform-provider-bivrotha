@@ -67,12 +67,14 @@ func newConsentSettingsResource() resource.Resource {
 				return nil, err
 			}
 			regions := consentRegions(r.Regions, pid)
-			if len(regions) == 0 {
+			withdrawal, onRevoke := orDefault(r.CMPWithdrawal, "revoke"), orDefault(r.OnRevoke, "keep")
+			// Gone only when nothing is managed: no regions and both options at their defaults.
+			if len(regions) == 0 && withdrawal == "revoke" && onRevoke == "keep" {
 				return nil, nil
 			}
 			return vals{
 				"propertyId": pid, "regions": regions,
-				"cmpWithdrawal": orDefault(r.CMPWithdrawal, "revoke"), "onRevoke": orDefault(r.OnRevoke, "keep"),
+				"cmpWithdrawal": withdrawal, "onRevoke": onRevoke,
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {

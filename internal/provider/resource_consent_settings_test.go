@@ -52,3 +52,24 @@ func TestConsentSettingsOptions(t *testing.T) {
 		t.Fatalf("destroy must reset the options: %v", last)
 	}
 }
+
+// A property managed only through the two options (regions = "[]") is present, not gone; with no
+// regions and both options at their defaults nothing is managed and it reads as absent.
+func TestConsentSettingsReadWithoutRegions(t *testing.T) {
+	body := map[string]any{"regions": []any{}, "cmpWithdrawal": "erase"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(body)
+	}))
+	t.Cleanup(srv.Close)
+	c := &Client{BaseURL: srv.URL, Token: "tok", Org: "o1"}
+	d := newConsentSettingsResource().(*docResource)
+	got, err := d.read(context.Background(), c, vals{"propertyId": "p1"})
+	if err != nil || got == nil || got["cmpWithdrawal"] != "erase" || got["onRevoke"] != "keep" {
+		t.Fatalf("options-only property read %v %v", got, err)
+	}
+	body = map[string]any{"regions": []any{}}
+	got, err = d.read(context.Background(), c, vals{"propertyId": "p1"})
+	if err != nil || got != nil {
+		t.Fatalf("defaults with no regions must read as absent: %v %v", got, err)
+	}
+}
