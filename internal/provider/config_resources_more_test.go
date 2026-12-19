@@ -157,3 +157,35 @@ func TestCatalogFeedChangesUpdateInPlace(t *testing.T) {
 		}
 	}
 }
+
+// MK-40: the catalog's vector declaration is sent as given, and the coverage count the API adds is not config.
+func TestCatalogVectorDeclaration(t *testing.T) {
+	r := newCatalogResource().(*docResource)
+	c, got := stubAPI(t, map[string]string{
+		"PUT /api/v1/catalogs": `{}`,
+		"GET /api/v1/catalogs": `[{"name":"shop","description":"","vector":{"name":"emb","dimensions":8,"metric":"cosine","coverage":{"withVector":3,"items":5}}}]`,
+	})
+	ctx := context.Background()
+	decl := map[string]any{"name": "emb", "dimensions": 8.0, "metric": "cosine"}
+	if _, err := r.write(ctx, c, vals{"name": "shop", "vector": decl}, nil); err != nil {
+		t.Fatal(err)
+	}
+	body, _ := (*got)[0].body.(map[string]any)
+	if v, _ := body["vector"].(map[string]any); v["dimensions"] != 8.0 || v["metric"] != "cosine" {
+		t.Fatalf("PUT body %v", body)
+	}
+	row, err := r.read(ctx, c, vals{"name": "shop"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := row["vector"].(map[string]any); v["coverage"] != nil || v["name"] != "emb" {
+		t.Fatalf("read %v", row)
+	}
+	// without a declaration no vector key is sent
+	if _, err := r.write(ctx, c, vals{"name": "plain"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := (*got)[1].body.(map[string]any); b["vector"] != nil {
+		t.Fatalf("vector sent without a declaration: %v", b)
+	}
+}
