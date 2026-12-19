@@ -45,6 +45,7 @@ resource "bivrotha_destination" "seller_email" {
 
 An event outside the scope is not sent; the delivery log records it as `filtered` with the error `property`, `environment` or `filter`.
 - `capture_bodies` (String, Optional) `off`, `failed` or `all`. Unset, a new destination gets `failed` and an existing one keeps its current value. Keeps the redacted request and reply of deliveries for 7 days; reading them needs the `data.export` permission.
+- `on_erasure` (String, Optional) `forward` or `none`: whether an erasure or restriction of a person is forwarded to this destination (the vendor's deletion call, or a `subject_erased` / `subject_suppressed` event). Unset, a new destination gets `forward` and an existing one keeps its current value (destinations from before the setting are `none`). A destination at `none` is listed in the request's evidence as not called.
 
 ### Read-Only
 

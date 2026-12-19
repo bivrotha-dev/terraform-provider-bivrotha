@@ -353,6 +353,29 @@ func TestDestinationRetryLimits(t *testing.T) {
 	}
 }
 
+// on_erasure is sent on create and replace and read back (CS-48); unset it is left to the API default.
+func TestDestinationOnErasure(t *testing.T) {
+	f, c := newFake(t)
+	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
+	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), OnErasure: s("forward")})
+	m := get[destinationModel](t, st)
+	if row := f.data["destinations"][m.ID.ValueString()]; row["onErasure"] != "forward" {
+		t.Fatalf("not sent on create: %v", row)
+	}
+	m.OnErasure = s("none")
+	st = h.update(st, m)
+	if row := f.data["destinations"][m.ID.ValueString()]; row["onErasure"] != "none" {
+		t.Fatalf("not sent on update: %v", row)
+	}
+	f.data["destinations"][m.ID.ValueString()]["onErasure"] = "forward" // turned on in the dashboard
+	st, _ = h.read(st)
+	if got := get[destinationModel](t, st); got.OnErasure.ValueString() != "forward" {
+		t.Fatalf("read drift: %+v", got)
+	}
+}
+
 func TestAudience(t *testing.T) {
 	_, c := newFake(t)
 	h := newCRUD(t, c, newAudienceResource().(resource.ResourceWithImportState))
