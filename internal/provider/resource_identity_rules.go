@@ -14,7 +14,7 @@ func newIdentityRulesResource() resource.Resource {
 		deleteNote: "Identity rules cannot be deleted; the last version stays active.",
 		fields: []field{
 			{tf: "priority", api: "priority", kind: kStrings, required: true, desc: "Methods in priority order: network_handoff, contact_token, account_id, property_id."},
-			{tf: "limits", api: "limits", kind: kJSON, def: "{}", desc: "Per-method link limits as a JSON object (keys: network_handoff, contact_token, account_id, property_id), plus account_id_per_property_id (1 to 20): how many different accounts one anonymous id may be seen with before it is treated as a shared device."},
+			{tf: "limits", api: "limits", kind: kJSON, def: "{}", desc: "Per-method link limits as a JSON object (keys: network_handoff, contact_token, account_id, property_id), plus account_id_per_property_id (1 to 20): how many different accounts one anonymous id may be seen with before it is treated as a shared device. Also accounts_per_property_id: the most distinct accounts one anonymous id may be linked to before a further account is a conflict, not a link."},
 		},
 		id: func(vals) string { return "identity_rules" },
 		read: func(ctx context.Context, c *Client, _ vals) (vals, error) {
