@@ -28,6 +28,8 @@ type fakeAPI struct {
 	n     int
 	data  map[string]map[string]map[string]any // kind -> id -> row
 	calls []string
+	// lastBody is the JSON body of the latest request.
+	lastBody map[string]any
 }
 
 func newFake(t *testing.T) (*fakeAPI, *Client) {
@@ -52,6 +54,7 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.calls = append(f.calls, r.Method+" "+strings.Join(parts, "/"))
 	var body map[string]any
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	f.lastBody = body
 	if f.data[kind] == nil {
 		f.data[kind] = map[string]map[string]any{}
 	}
@@ -153,6 +156,23 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for k, v := range body {
+			if m, ok := v.(map[string]any); ok && k == "config" && kind == "destinations" && r.Method == http.MethodPatch {
+				// PATCH /destinations/{id}: config merges key by key, null removes a key (IN-19)
+				cur, _ := row[k].(map[string]any)
+				merged := map[string]any{}
+				for ck, cv := range cur {
+					merged[ck] = cv
+				}
+				for ck, cv := range m {
+					if cv == nil {
+						delete(merged, ck)
+					} else {
+						merged[ck] = cv
+					}
+				}
+				row[k] = merged
+				continue
+			}
 			row[k] = v
 		}
 		reply(200, row)
@@ -302,7 +322,7 @@ func TestDestination(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg, Enabled: types.BoolValue(false)})
+	st := h.create(withDeliveryDefaults(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg, Enabled: types.BoolValue(false)}))
 	m := get[destinationModel](t, st)
 	if f.calls[len(f.calls)-1] != "PATCH destinations/"+m.ID.ValueString() {
 		t.Fatalf("enabled=false not applied: %v", f.calls)
@@ -334,8 +354,8 @@ func TestDestinationRetryLimits(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
-		Enabled: types.BoolValue(true), MaxAttempts: types.Int64Value(3), MaxAgeHours: types.Int64Value(1)})
+	st := h.create(withDeliveryDefaults(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), MaxAttempts: types.Int64Value(3), MaxAgeHours: types.Int64Value(1)}))
 	m := get[destinationModel](t, st)
 	row := f.data["destinations"][m.ID.ValueString()]
 	if row["maxAttempts"] != float64(3) || row["maxAgeHours"] != float64(1) {

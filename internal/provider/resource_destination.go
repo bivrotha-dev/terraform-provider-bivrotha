@@ -17,11 +17,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// POST/GET /destinations, PUT/PATCH(enabled)/DELETE /destinations/{id}.
+// POST/GET /destinations, PATCH (partial, config merged key by key)/PUT/DELETE /destinations/{id}.
 type destinationResource struct{ base }
 
 type destinationModel struct {
@@ -41,6 +42,14 @@ type destinationModel struct {
 	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
 	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
 	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
+	// AcceptTestEvents also delivers test events; RequirePurposes and Regions are per-destination consent;
+	// the delivery_* attributes are the batch size, request rate and ordering (IN-20, IN-22, IN-26).
+	AcceptTestEvents  types.Bool    `tfsdk:"accept_test_events"`
+	RequirePurposes   types.Set     `tfsdk:"require_purposes"`
+	Regions           types.Set     `tfsdk:"regions"`
+	DeliveryMaxBatch  types.Int64   `tfsdk:"delivery_max_batch"`
+	DeliveryMaxPerSec types.Float64 `tfsdk:"delivery_max_per_second"`
+	DeliveryOrdering  types.String  `tfsdk:"delivery_ordering"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -58,7 +67,7 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"catalog_id":    schema.StringAttribute{Required: true, Description: "Catalog entry id, e.g. `webhook`."},
 			"name":          schema.StringAttribute{Required: true, Description: "Display name."},
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
-				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
+				Description: "Connector settings, as strings (a number for an integer key is written as text: `\"123456\"`). The API shows a public key in clear and a secret only as a SHA-256 digest, so drift is detected by digest. An update sends only the keys that changed and removes a key you dropped."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
 			"property_ids": schema.SetAttribute{Optional: true, ElementType: types.StringType,
 				Description: "Only events of these properties (ids of the organization) are delivered; unset = every property."},
@@ -72,6 +81,18 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
 			"max_attempts": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(33),
 				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
+			"accept_test_events": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				Description: "Also receive test events (`X-Bivrotha-Test`). An ads destination then needs the vendor's test code in `config` (`test_event_code`, `test_id` or `validate_only`)."},
+			"require_purposes": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Purposes the person must hold besides the destination's own, e.g. `personalization`; unset = the destination's own purpose only."},
+			"regions": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Only people in these regions (`DE`, `US-CA`, `EU`, `EEA`, `UK`); unset = everywhere."},
+			"delivery_max_batch": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(1),
+				Description: "Events per request, at most the catalog entry's `limits.maxBatch` (default 1: one event per request)."},
+			"delivery_max_per_second": schema.Float64Attribute{Optional: true,
+				Description: "Requests per second the destination is sent at most; unset = no limit."},
+			"delivery_ordering": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("none"),
+				Description: "`none` or `per_subject` (one person's events oldest first; trades throughput)."},
 			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
 				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
 		},
@@ -109,7 +130,8 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	if n, ok := row["maxAgeHours"].(float64); ok {
 		m.MaxAgeHours = types.Int64Value(int64(n))
 	}
-	live, ok := row["config"].(map[string]any)
+	m.fillConsentAndDelivery(ctx, row)
+	live, ok := liveDigests(row)
 	if !ok {
 		return
 	}
@@ -125,6 +147,64 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 			digests[k] = fmt.Sprint(v)
 		}
 		m.Config, _ = types.MapValueFrom(ctx, types.StringType, digests)
+	}
+}
+
+// liveDigests is a digest per config key: the API's own for a secret, and one made here from the clear
+// value of a public key (a read shows those in `settings`, IN-19).
+func liveDigests(row map[string]any) (map[string]any, bool) {
+	cfg, ok := row["config"].(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	out := make(map[string]any, len(cfg))
+	for k, v := range cfg {
+		out[k] = v
+	}
+	if settings, ok := row["settings"].(map[string]any); ok {
+		for k, v := range settings {
+			if s, ok := v.(string); ok {
+				out[k] = sha(s)
+			}
+		}
+	}
+	return out, true
+}
+
+// fillConsentAndDelivery reads accept_test_events, require_purposes, regions and the delivery_*
+// attributes back; an empty list stays unset when the configuration left it unset.
+func (m *destinationModel) fillConsentAndDelivery(ctx context.Context, row map[string]any) {
+	if b, ok := row["acceptTestEvents"].(bool); ok {
+		m.AcceptTestEvents = types.BoolValue(b)
+	}
+	list := func(key string, cur types.Set) types.Set {
+		var vals []string
+		if a, ok := row[key].([]any); ok {
+			for _, v := range a {
+				vals = append(vals, fmt.Sprint(v))
+			}
+		}
+		if len(vals) == 0 && cur.IsNull() {
+			return cur
+		}
+		set, _ := types.SetValueFrom(ctx, types.StringType, vals)
+		return set
+	}
+	m.RequirePurposes, m.Regions = list("requirePurposes", m.RequirePurposes), list("regions", m.Regions)
+	d, ok := row["delivery"].(map[string]any)
+	if !ok {
+		return
+	}
+	if n, ok := d["maxBatch"].(float64); ok {
+		m.DeliveryMaxBatch = types.Int64Value(int64(n))
+	}
+	if o, ok := d["ordering"].(string); ok {
+		m.DeliveryOrdering = types.StringValue(o)
+	}
+	if n, ok := d["maxPerSecond"].(float64); ok && n > 0 {
+		m.DeliveryMaxPerSec = types.Float64Value(n)
+	} else {
+		m.DeliveryMaxPerSec = types.Float64Null()
 	}
 }
 
@@ -156,6 +236,28 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
 		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
 	}
+	if !m.AcceptTestEvents.IsNull() && !m.AcceptTestEvents.IsUnknown() {
+		b["acceptTestEvents"] = m.AcceptTestEvents.ValueBool()
+	}
+	// always sent, empty included, so a create and an update both end with exactly what the file says
+	for key, set := range map[string]types.Set{"requirePurposes": m.RequirePurposes, "regions": m.Regions} {
+		vals := []string{}
+		set.ElementsAs(ctx, &vals, false)
+		sort.Strings(vals)
+		b[key] = vals
+	}
+	delivery := map[string]any{}
+	if !m.DeliveryMaxBatch.IsNull() && !m.DeliveryMaxBatch.IsUnknown() {
+		delivery["maxBatch"] = m.DeliveryMaxBatch.ValueInt64()
+	}
+	delivery["maxPerSecond"] = 0.0 // unset = no limit; sent so that dropping the limit lifts it
+	if !m.DeliveryMaxPerSec.IsNull() && !m.DeliveryMaxPerSec.IsUnknown() {
+		delivery["maxPerSecond"] = m.DeliveryMaxPerSec.ValueFloat64()
+	}
+	if !m.DeliveryOrdering.IsNull() && !m.DeliveryOrdering.IsUnknown() {
+		delivery["ordering"] = m.DeliveryOrdering.ValueString()
+	}
+	b["delivery"] = delivery
 	return b, nil
 }
 
@@ -187,6 +289,46 @@ func (m *destinationModel) fillScope(ctx context.Context, row map[string]any) {
 	}
 	b, _ := json.Marshal(live)
 	m.Filter = types.StringValue(string(b))
+}
+
+// patchBody turns a full body into a PATCH (IN-19): `config` carries only the keys whose value changed and a
+// null for a key the file no longer has, so a secret that did not change is not sent again; a scope
+// the file leaves out is cleared (an empty list, a null filter), as a PUT did. catalogId is immutable.
+func patchBody(ctx context.Context, body map[string]any, was, now types.Map) map[string]any {
+	out := map[string]any{}
+	for k, v := range body {
+		if k != "catalogId" {
+			out[k] = v
+		}
+	}
+	for _, k := range []string{"propertyIds", "environments"} {
+		if _, ok := out[k]; !ok {
+			out[k] = []string{}
+		}
+	}
+	if _, ok := out["filter"]; !ok {
+		out["filter"] = nil
+	}
+	old, cur := map[string]string{}, map[string]string{}
+	was.ElementsAs(ctx, &old, false)
+	now.ElementsAs(ctx, &cur, false)
+	cfg := map[string]any{}
+	for k, v := range cur {
+		if o, ok := old[k]; !ok || o != v {
+			cfg[k] = v
+		}
+	}
+	for k := range old {
+		if _, ok := cur[k]; !ok {
+			cfg[k] = nil
+		}
+	}
+	if len(cfg) > 0 {
+		out["config"] = cfg
+	} else {
+		delete(out, "config")
+	}
+	return out
 }
 
 func (r *destinationResource) setEnabled(ctx context.Context, id string, on bool) (map[string]any, error) {
@@ -254,7 +396,7 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddAttributeError(path.Root("filter"), "Invalid filter", err.Error())
 		return
 	}
-	if err := r.c.Do(ctx, http.MethodPut, "destinations/"+id, nil, body, nil); err != nil {
+	if err := r.c.Do(ctx, http.MethodPatch, "destinations/"+id, nil, patchBody(ctx, body, st.Config, m.Config), nil); err != nil {
 		resp.Diagnostics.AddError("Update destination failed", err.Error())
 		return
 	}
