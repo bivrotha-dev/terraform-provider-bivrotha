@@ -31,6 +31,12 @@ resource "bivrotha_transformation" "drop_debug" {
 - `event_name` (String, Optional) Defaults to `*`.
 - `spec` (String, Optional) JSON object with `ops` (for `dsl`).
 - `source` (String, Optional) JavaScript source (for `js`).
+- `property_ids` (Set of String, Optional) Property ids it applies to. Empty (the default): every property.
+- `sources` (Set of String, Optional) Source keys it applies to. Empty: every source.
+- `connectors` (Set of String, Optional) Connector catalog ids it applies to. Empty: every connector.
+- `order` (Number, Optional) Place in the chain: ascending, ties by name, 0 to 10000. Defaults to 100. A new version keeps its place.
+
+A transformation runs after the schema check and the sensitivity scan, before the consent decision. All matching transformations run by `order`, then name; an event must match every scope that is set. In `dsl` a `drop_event` op, and in `js` a `return null`, discard the event on purpose.
 
 ### Read-Only
 

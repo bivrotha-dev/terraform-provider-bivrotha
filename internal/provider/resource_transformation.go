@@ -4,9 +4,13 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -21,7 +25,17 @@ type transformationModel struct {
 	Kind      types.String `tfsdk:"kind"`
 	Spec      types.String `tfsdk:"spec"`
 	Source    types.String `tfsdk:"source"`
-	Version   types.Int64  `tfsdk:"version"`
+	// Where it runs (empty = any) and its place in the chain (ascending, ties by name).
+	PropertyIDs types.Set   `tfsdk:"property_ids"`
+	Sources     types.Set   `tfsdk:"sources"`
+	Connectors  types.Set   `tfsdk:"connectors"`
+	Order       types.Int64 `tfsdk:"order"`
+	Version     types.Int64 `tfsdk:"version"`
+}
+
+// emptySet is the default of a scope: the transformation applies to every value.
+func emptySet() defaults.Set {
+	return setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{}))
 }
 
 func newTransformationResource() resource.Resource { return &transformationResource{} }
@@ -40,15 +54,29 @@ func (r *transformationResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"kind":       schema.StringAttribute{Required: true, Description: "dsl or js."},
 			"spec":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("{}"), Description: "DSL spec as a JSON object with `ops` (kind = dsl)."},
 			"source":     schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Description: "JavaScript source (kind = js)."},
-			"version":    schema.Int64Attribute{Computed: true, Description: "Active version."},
+			"property_ids": schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptySet(),
+				Description: "Property ids it applies to; empty = every property."},
+			"sources": schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptySet(),
+				Description: "Source keys it applies to; empty = every source."},
+			"connectors": schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptySet(),
+				Description: "Connector catalog ids it applies to; empty = every connector."},
+			"order": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(100),
+				Description: "Place in the chain: ascending, ties by name (0 to 10000)."},
+			"version": schema.Int64Attribute{Computed: true, Description: "Active version."},
 		},
 	}
 }
 
-func (m *transformationModel) fill(row map[string]any) {
+func (m *transformationModel) fill(ctx context.Context, row map[string]any) {
 	m.Name, m.EventName, m.Kind, m.Source = str(row, "name"), str(row, "eventName"), str(row, "kind"), str(row, "source")
 	m.ID = m.Name
 	m.Spec = jsonValue(m.Spec, row["spec"])
+	for k, set := range map[string]*types.Set{"propertyIds": &m.PropertyIDs, "sources": &m.Sources, "connectors": &m.Connectors} {
+		*set, _ = types.SetValueFrom(ctx, types.StringType, stringList(row, k))
+	}
+	if v, ok := row["order"].(float64); ok {
+		m.Order = types.Int64Value(int64(v))
+	}
 	if v, ok := row["version"].(float64); ok {
 		m.Version = types.Int64Value(int64(v))
 	}
@@ -61,11 +89,17 @@ func (r *transformationResource) write(ctx context.Context, method, p string, m 
 	}
 	var row map[string]any
 	body := map[string]any{"name": m.Name.ValueString(), "eventName": m.EventName.ValueString(), "kind": m.Kind.ValueString(),
-		"spec": spec, "source": m.Source.ValueString(), "active": true}
+		"spec": spec, "source": m.Source.ValueString(), "active": true, "order": m.Order.ValueInt64()}
+	// always sent, empty included: an empty scope means "any" and must clear a scope removed from the config
+	for k, set := range map[string]types.Set{"propertyIds": m.PropertyIDs, "sources": m.Sources, "connectors": m.Connectors} {
+		xs := []string{}
+		set.ElementsAs(ctx, &xs, false)
+		body[k] = xs
+	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err
 	}
-	m.fill(row)
+	m.fill(ctx, row)
 	return nil
 }
 
@@ -97,7 +131,7 @@ func (r *transformationResource) Read(ctx context.Context, req resource.ReadRequ
 		resp.State.RemoveResource(ctx)
 		return
 	}
-	m.fill(row)
+	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
