@@ -2,7 +2,9 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"reflect"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -49,7 +51,7 @@ func (m *audienceModel) fill(row map[string]any) {
 	if _, ok := row["usage"].(string); ok {
 		m.Usage = str(row, "usage")
 	}
-	m.Definition = jsonValue(m.Definition, row["definition"])
+	m.Definition = audienceDefinition(m.Definition, row["definition"])
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
 	}
@@ -129,4 +131,51 @@ func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteReques
 
 func (r *audienceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// audienceDefinition keeps the configured string when it means what the API stored: the API fills
+// the defaults of the short form (event where [] and op gte, sequence then_absent false) and
+// stores neq as ne, so the plan side gets the same treatment before the comparison.
+func audienceDefinition(prior types.String, live any) types.String {
+	if !prior.IsNull() && !prior.IsUnknown() {
+		var p any
+		if json.Unmarshal([]byte(prior.ValueString()), &p) == nil && reflect.DeepEqual(audienceDefaults(p), normalize(live)) {
+			return prior
+		}
+	}
+	return jsonValue(types.StringNull(), live)
+}
+
+func audienceDefaults(v any) any {
+	switch x := v.(type) {
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = audienceDefaults(e)
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(x)+2)
+		for k, e := range x {
+			out[k] = audienceDefaults(e)
+		}
+		if out["op"] == "neq" {
+			out["op"] = "ne"
+		}
+		switch out["type"] {
+		case "event":
+			if _, ok := out["where"]; !ok {
+				out["where"] = []any{}
+			}
+			if _, ok := out["op"]; !ok {
+				out["op"] = "gte"
+			}
+		case "sequence":
+			if _, ok := out["then_absent"]; !ok {
+				out["then_absent"] = false
+			}
+		}
+		return out
+	}
+	return v
 }

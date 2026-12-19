@@ -436,3 +436,18 @@ func TestEveryRegisteredTypeHasADocsPage(t *testing.T) {
 	check("resources", res)
 	check("data-sources", ds)
 }
+
+func TestAudienceDefinitionShortForm(t *testing.T) {
+	short := s(`{"version":2,"root":{"op":"and","children":[{"op":"leaf","predicate":{"type":"event","name":"a","where":[{"path":"x","op":"neq","value":1}],"count":1,"window_days":3}},{"op":"leaf","predicate":{"type":"sequence","first":"a","then":"b","within_days":1,"window_days":2}}]}}`)
+	live := map[string]any{"version": 2, "root": map[string]any{"op": "and", "children": []any{
+		map[string]any{"op": "leaf", "predicate": map[string]any{"type": "event", "name": "a", "where": []any{map[string]any{"path": "x", "op": "ne", "value": 1}}, "op": "gte", "count": 1, "window_days": 3}},
+		map[string]any{"op": "leaf", "predicate": map[string]any{"type": "sequence", "first": "a", "then": "b", "then_absent": false, "within_days": 1, "window_days": 2}},
+	}}}
+	if got := audienceDefinition(short, live); got != short {
+		t.Fatalf("short form drifted: %s", got.ValueString())
+	}
+	live["version"] = 3
+	if got := audienceDefinition(short, live); got == short {
+		t.Fatal("a real difference was hidden")
+	}
+}
