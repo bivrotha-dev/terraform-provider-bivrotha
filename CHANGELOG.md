@@ -2,6 +2,12 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## Unreleased
+
+### Added
+
+- Resource `bivrotha_property_origins` (GET/PUT `/api/v1/properties/{id}/origins`; import by property id): the extension, desktop-webview and `native` origins a property accepts besides its websites.
+
 ## 0.4.0 - 2026-12-18
 
 ### Added
