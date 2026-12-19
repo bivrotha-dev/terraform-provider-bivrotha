@@ -8,4 +8,13 @@ resource "bivrotha_event_policy" "shop" {
     page_view = { sampleRate = 0.25 }
     search    = { dailyBudget = 50000 }
   })
+
+  # the PII guard (EV-65, EV-66)
+  pii_kinds = jsonencode({ secret = "redact", email = "flag" })
+  pii_rules = jsonencode([
+    { name = "order_ref", pattern = "ORD-[0-9]{8}", action = "flag" },
+  ])
+  pii_allow        = ["attributes.support_email"]
+  url_strip_params = ["token", "code", "sid"]
+  pii_subject_ids  = "block"
 }

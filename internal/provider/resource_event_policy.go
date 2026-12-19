@@ -11,7 +11,7 @@ import (
 func newEventPolicyResource() resource.Resource {
 	return &docResource{
 		typ:  "event_policy",
-		desc: "Event policy of one property: schema mode, PII mode, session timeout, the unknown-event and unregistered-field rules, and per-event sampling, daily budgets, schema mode and PII mode (EV-3, EV-5, EV-13, EV-58). The edge applies it within ~30s. Destroy restores the defaults (warn, redact, no rules).",
+		desc: "Event policy of one property: schema mode, PII mode, session timeout, the unknown-event and unregistered-field rules, and per-event sampling, daily budgets, schema mode and PII mode, and the PII guard: per-kind actions, your own patterns, an allow list, URL parameter stripping and subject-id handling (EV-3, EV-5, EV-13, EV-58, EV-43, EV-28, EV-65, EV-66). The edge applies it within ~30s. Destroy restores the defaults (warn, redact, no rules).",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "schema_mode", api: "schemaMode", def: "warn", desc: "off, warn, quarantine or reject."},
@@ -21,6 +21,11 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "clock_skew", api: "clockSkew", kind: kJSON, def: "{}", desc: "How sentAt corrects occurredAt (EV-28), as JSON (use jsonencode): {correct (bool, default true), maxSeconds (60 to 2592000, default 86400)}. correct = false accepts sentAt and ignores it; past maxSeconds the event keeps its occurredAt and the receipt says skewIgnored."},
 			{tf: "oversize", api: "oversize", def: "reject", desc: "What to do with a string over 4096 characters: reject (the event is refused) or truncate (the string is cut and the receipt warns, EV-43)."},
+			{tf: "pii_kinds", api: "piiKinds", kind: kJSON, desc: "Per-kind action that overrides pii_mode: kind (email, phone, card, secret, ip) -> off, flag, redact or block; use jsonencode (EV-65)."},
+			{tf: "pii_rules", api: "piiRules", kind: kJSON, desc: "Your own PII patterns, at most 20: a list of {name, pattern, action}; use jsonencode. name is lower case (a-z, 0-9, _), pattern is RE2 (no lookaround or backreferences; refused with invalid_pattern), action is off, flag, redact or block. A match reports as pii:<name> (EV-65)."},
+			{tf: "pii_allow", api: "piiAllow", kind: kStrings, desc: "Field paths the PII guard skips, at most 200: attributes.support_email, attributes.items[].contact, context.pageUrl, eventName. * matches one segment (EV-65)."},
+			{tf: "url_strip_params", api: "urlStripParams", kind: kStrings, desc: "Query and fragment parameters removed from context.pageUrl and context.referrer, at most 50, case-insensitive. Unset uses the default list (email, e-mail, token, code, key, password, auth, access_token, id_token, session); an empty list turns stripping off (EV-66)."},
+			{tf: "pii_subject_ids", api: "piiSubjectIds", def: "warn", desc: "What an email-shaped subject.accountId or propertyIdScoped does: warn or block (EV-66)."},
 			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, dailyBudget, schemaMode, piiMode}; use jsonencode. schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
@@ -37,6 +42,8 @@ func newEventPolicyResource() resource.Resource {
 			return vals{
 				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"],
 				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
+				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
+				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"],
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -44,9 +51,13 @@ func newEventPolicyResource() resource.Resource {
 			body := vals{
 				"schemaMode": v["schemaMode"], "piiMode": v["piiMode"], "sessionTimeoutSeconds": v["sessionTimeoutSeconds"],
 				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"], "oversize": v["oversize"],
+				"piiSubjectIds": v["piiSubjectIds"],
 			}
-			if v["rules"] != nil {
-				body["rules"] = v["rules"]
+			// left out, these take the API defaults (no kinds, rules or allow list; the default parameter list)
+			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams"} {
+				if v[k] != nil {
+					body[k] = v[k]
+				}
 			}
 			if v["clockSkew"] != nil {
 				body["clockSkew"] = v["clockSkew"]
