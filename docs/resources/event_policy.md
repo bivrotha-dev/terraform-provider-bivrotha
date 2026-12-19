@@ -45,6 +45,8 @@ resource "bivrotha_event_policy" "shop" {
   `correct` (default `true`) false accepts `sentAt` and ignores it; `maxSeconds` (60 to 2592000,
   default 86400) is the largest clock difference corrected, past which the event keeps its
   `occurredAt` and the receipt says `skewIgnored`. Use `jsonencode`.
+- `oversize` (String, Optional) What to do with a string over 4096 characters: `reject` (default) refuses the event,
+  `truncate` cuts the string and the receipt warns with rule `truncated` (EV-43).
 - `rules` (String (JSON), Optional) Event name (or `*`) to `{sampleRate, dailyBudget, schemaMode,
   piiMode}`. `schemaMode` (`off`, `warn`, `quarantine`, `reject`) and `piiMode` (`off`, `flag`,
   `redact`, `block`) are that event's own and win over the property's.

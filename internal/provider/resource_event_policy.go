@@ -20,6 +20,7 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "unknown_events", api: "unknownEvents", desc: "What to do with an event no schema covers: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "clock_skew", api: "clockSkew", kind: kJSON, def: "{}", desc: "How sentAt corrects occurredAt (EV-28), as JSON (use jsonencode): {correct (bool, default true), maxSeconds (60 to 2592000, default 86400)}. correct = false accepts sentAt and ignores it; past maxSeconds the event keeps its occurredAt and the receipt says skewIgnored."},
+			{tf: "oversize", api: "oversize", def: "reject", desc: "What to do with a string over 4096 characters: reject (the event is refused) or truncate (the string is cut and the receipt warns, EV-43)."},
 			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, dailyBudget, schemaMode, piiMode}; use jsonencode. schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
@@ -35,14 +36,14 @@ func newEventPolicyResource() resource.Resource {
 			}
 			return vals{
 				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"],
-				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"],
+				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
 			// a null rule follows schemaMode, so an unset attribute is sent as null
 			body := vals{
 				"schemaMode": v["schemaMode"], "piiMode": v["piiMode"], "sessionTimeoutSeconds": v["sessionTimeoutSeconds"],
-				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"],
+				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"], "oversize": v["oversize"],
 			}
 			if v["rules"] != nil {
 				body["rules"] = v["rules"]
