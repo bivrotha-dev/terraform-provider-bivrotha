@@ -41,6 +41,9 @@ type destinationModel struct {
 	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
 	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
 	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
+	// GroupID: the group the destination belongs to; it receives only that group's events. Fixed once created.
+	GroupID    types.String `tfsdk:"group_id"`
+	GroupMatch types.String `tfsdk:"group_match"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -74,6 +77,12 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
 			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
 				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
+			"group_id": schema.StringAttribute{Optional: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Make it a destination of this group: it receives only events of the group (or of its members, see `group_match`). Unset = the whole organization. The group cannot change, so changing it replaces the destination."},
+			"group_match": schema.StringAttribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
+				Description:   "With `group_id`: `event` (the event names the group), `member` (the profile is a member of the group) or `either` (default)."},
 		},
 	}
 }
@@ -108,6 +117,16 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	}
 	if n, ok := row["maxAgeHours"].(float64); ok {
 		m.MaxAgeHours = types.Int64Value(int64(n))
+	}
+	if g, ok := row["groupId"].(string); ok && g != "" {
+		m.GroupID = types.StringValue(g)
+	} else {
+		m.GroupID = types.StringNull()
+	}
+	if g, ok := row["groupMatch"].(string); ok && g != "" {
+		m.GroupMatch = types.StringValue(g)
+	} else if m.GroupMatch.IsUnknown() {
+		m.GroupMatch = types.StringNull()
 	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
@@ -155,6 +174,12 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
 		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
+	}
+	if !m.GroupID.IsNull() && !m.GroupID.IsUnknown() {
+		b["groupId"] = m.GroupID.ValueString()
+		if !m.GroupMatch.IsNull() && !m.GroupMatch.IsUnknown() {
+			b["groupMatch"] = m.GroupMatch.ValueString()
+		}
 	}
 	return b, nil
 }
