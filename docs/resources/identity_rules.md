@@ -17,6 +17,8 @@ API: GET/POST `/api/v1/identity/rules`.
 resource "bivrotha_identity_rules" "this" {
   priority = ["account_id", "contact_token", "network_handoff", "property_id"]
   limits   = jsonencode({ contact_token = 5 })
+
+  shared_device_weight = 0.5
 }
 ```
 
@@ -26,6 +28,8 @@ resource "bivrotha_identity_rules" "this" {
 
 - `priority` (List of String, Required) Methods in priority order.
 - `limits` (String, Optional) JSON object of per-method link limits. Defaults to `{}`.
+- `shared_device_weight` (Number, Optional) How much an anonymous event from a device that carried more than
+  one account counts, 0 to 1. Defaults to `0.5`; `1` turns the discount off.
 
 ### Read-Only
 

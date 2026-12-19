@@ -31,6 +31,8 @@ type propertyModel struct {
 	TrustedProxies types.List `tfsdk:"trusted_proxies"`
 	// TestMode (EDGE-5, DX-7): every call to the property, its public key included, is a test call.
 	TestMode types.Bool `tfsdk:"test_mode"`
+	// GuestRetentionDays (PF-21): days an anonymous profile of the property is kept; null follows the org default.
+	GuestRetentionDays types.Int64 `tfsdk:"guest_retention_days"`
 }
 
 func newPropertyResource() resource.Resource { return &propertyResource{} }
@@ -70,6 +72,10 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Description: "Egress IPs or CIDRs of your own first-party proxy (up to 20); the edge " +
 					"reads the visitor's address from its X-Forwarded-For.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
+			"guest_retention_days": schema.Int64Attribute{Optional: true,
+				Description: "Days an anonymous (guest) profile of this property is kept after its last event, 1 to 395. " +
+					"Above 30 only while the visitor's consent receipt is live; cannot exceed the organization's event " +
+					"retention. Omit it to follow the organization default (30)."},
 		},
 	}
 }
@@ -81,6 +87,10 @@ func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.TrustedProxies, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "trustedProxies"))
 	test, _ := row["testMode"].(bool)
 	m.TestMode = types.BoolValue(test)
+	m.GuestRetentionDays = types.Int64Null()
+	if d, ok := row["guestRetentionDays"].(float64); ok {
+		m.GuestRetentionDays = types.Int64Value(int64(d))
+	}
 }
 
 // proxies adds trusted_proxies to a write body when the plan sets it.
@@ -109,6 +119,14 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 	if err := r.c.Do(ctx, http.MethodPost, "properties", nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Create property failed", err.Error())
 		return
+	}
+	// the create body does not take it: guest retention is set by an update
+	if !m.GuestRetentionDays.IsNull() && !m.GuestRetentionDays.IsUnknown() {
+		put := map[string]any{"guestRetentionDays": m.GuestRetentionDays.ValueInt64()}
+		if err := r.c.Do(ctx, http.MethodPut, "properties/"+str(row, "id").ValueString(), nil, put, &row); err != nil {
+			resp.Diagnostics.AddError("Set guest retention failed", err.Error())
+			return
+		}
 	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
@@ -147,6 +165,11 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	m.proxies(ctx, body)
 	body["testMode"] = m.TestMode.ValueBool()
+	// null clears it back to the org default
+	body["guestRetentionDays"] = nil
+	if !m.GuestRetentionDays.IsNull() && !m.GuestRetentionDays.IsUnknown() {
+		body["guestRetentionDays"] = m.GuestRetentionDays.ValueInt64()
+	}
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPut, "properties/"+st.ID.ValueString(), nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Update property failed", err.Error())
