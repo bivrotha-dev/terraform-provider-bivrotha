@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// Aspect overrides (docs/aspects.md): this org's changes to one standard aspect, over /api/v1/aspects/{key}/override.
+// Aspect overrides (docs/concepts/aspects.md): this org's changes to one standard aspect, over /api/v1/aspects/{key}/override.
 
 // aspectOverrideRow flattens an Aspect's override (nil when the org has none) and keeps its key.
 func aspectOverrideRow(a vals) vals {
