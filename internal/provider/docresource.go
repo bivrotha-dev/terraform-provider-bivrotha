@@ -64,6 +64,8 @@ type docResource struct {
 	del    func(ctx context.Context, c *Client, v vals) error
 	// deleteNote is shown as a warning on destroy when the API cannot really delete (e.g. pauses instead).
 	deleteNote string
+	// deprecated, when set, marks the whole resource type deprecated in the schema.
+	deprecated string
 }
 
 func (r *docResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -111,7 +113,7 @@ func (r *docResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			attrs[f.tf] = a
 		}
 	}
-	resp.Schema = schema.Schema{Description: r.desc, Attributes: attrs}
+	resp.Schema = schema.Schema{Description: r.desc, Attributes: attrs, DeprecationMessage: r.deprecated}
 }
 
 // --- tftypes <-> Go ---

@@ -15,9 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -111,15 +110,12 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"group_match": schema.StringAttribute{Optional: true, Computed: true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
 				Description:   "With `group_id`: `event` (the event names the group), `member` (the profile is a member of the group) or `either` (default)."},
-			"failing_after": schema.Int64Attribute{Optional: true, Computed: true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-				Description:   "Failed batches in a row after which the destination's health is `failing` (1 to 10000). Unset: 20 for a new destination; an existing one keeps its current value."},
-			"pause_after": schema.Int64Attribute{Optional: true, Computed: true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-				Description:   "Failed batches in a row after which the destination is paused and holds its events for up to 72 hours (0 never pauses; at least failing_after). Unset: 200 for a new destination. Warehouse and streaming destinations never pause."},
-			"degraded_rate": schema.Float64Attribute{Optional: true, Computed: true,
-				PlanModifiers: []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
-				Description:   "Share of the last hour's delivery attempts that failed from which the health is `degraded` (above 0, at most 1). Unset: 0.05 for a new destination."},
+			"failing_after": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(20),
+				Description: "Failed batches in a row after which the destination's health is `failing` (1 to 10000). Unset: 20; removing it resets the threshold to 20."},
+			"pause_after": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(200),
+				Description: "Failed batches in a row after which the destination is paused and holds its events for up to 72 hours (0 never pauses; at least failing_after). Unset: 200; removing it resets the threshold to 200. Warehouse and streaming destinations never pause."},
+			"degraded_rate": schema.Float64Attribute{Optional: true, Computed: true, Default: float64default.StaticFloat64(0.05),
+				Description: "Share of the last hour's delivery attempts that failed from which the health is `degraded` (above 0, at most 1). Unset: 0.05; removing it resets the threshold to 0.05."},
 			"health": schema.StringAttribute{Computed: true,
 				Description: "Health the delivery worker keeps: `ok`, `degraded`, `failing`, `needs_reauth` or `paused`. Read only and refreshed on every read: it is not kept across plans because an update can resume the destination and change it. POST /destinations/{id}/resume (resume_destination in MCP, `bivrotha destinations resume`) resumes a paused one, and so does replacing its config."},
 		},

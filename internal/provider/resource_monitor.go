@@ -113,3 +113,12 @@ func newMonitorResource() resource.Resource {
 		},
 	}
 }
+
+// newAnalyticsMonitorResource keeps `bivrotha_analytics_monitor` working: the same resource as
+// bivrotha_monitor under its earlier name.
+func newAnalyticsMonitorResource() resource.Resource {
+	r := newMonitorResource().(*docResource)
+	r.typ = "analytics_monitor"
+	r.deprecated = "bivrotha_analytics_monitor is renamed bivrotha_monitor; the two behave alike. Move the resource with a `moved` block."
+	return r
+}

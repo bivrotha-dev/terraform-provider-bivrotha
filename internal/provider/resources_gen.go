@@ -10,6 +10,7 @@ import (
 // generatedResources lists every resource.Resource constructor of this package, sorted by name.
 func generatedResources() []func() resource.Resource {
 	return []func() resource.Resource{
+		newAnalyticsMonitorResource,
 		newAspectOverrideResource,
 		newAudienceResource,
 		newCatalogFeedResource,
