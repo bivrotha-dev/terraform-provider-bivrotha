@@ -26,6 +26,7 @@ func generatedResources() []func() resource.Resource {
 		newHandoffResource,
 		newIdentityKindResource,
 		newIdentityRulesResource,
+		newInterestAliasResource,
 		newJourneyResource,
 		newLookalikeConfigResource,
 		newLookalikeSeedResource,
