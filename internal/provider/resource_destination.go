@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -24,6 +25,8 @@ type destinationModel struct {
 	Name      types.String `tfsdk:"name"`
 	Config    types.Map    `tfsdk:"config"`
 	Enabled   types.Bool   `tfsdk:"enabled"`
+	// CaptureBodies: off | failed | all, how long-lived request and reply bodies are kept (7 days).
+	CaptureBodies types.String `tfsdk:"capture_bodies"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -42,6 +45,8 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
 				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
+			"capture_bodies": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("failed"),
+				Description: "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`."},
 		},
 	}
 }
@@ -66,6 +71,9 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	if e, ok := row["enabled"].(bool); ok {
 		m.Enabled = types.BoolValue(e)
 	}
+	if c, ok := row["captureBodies"].(string); ok {
+		m.CaptureBodies = types.StringValue(c)
+	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
 		return
@@ -88,7 +96,11 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 func (m *destinationModel) body(ctx context.Context) map[string]any {
 	cfg := map[string]string{}
 	m.Config.ElementsAs(ctx, &cfg, false)
-	return map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	b := map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	if !m.CaptureBodies.IsNull() && !m.CaptureBodies.IsUnknown() {
+		b["captureBodies"] = m.CaptureBodies.ValueString()
+	}
+	return b
 }
 
 func (r *destinationResource) setEnabled(ctx context.Context, id string, on bool) (map[string]any, error) {

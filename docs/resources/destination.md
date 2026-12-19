@@ -30,6 +30,7 @@ resource "bivrotha_destination" "hook" {
 - `name` (String, Required)
 - `config` (Map of String, Required, Sensitive) Connector settings. The API exposes only per-key SHA-256 digests, so out-of-band changes are detected by digest.
 - `enabled` (Boolean, Optional) Defaults to `true`.
+- `capture_bodies` (String, Optional) `off`, `failed` or `all`; defaults to `failed`. Keeps the redacted request and reply of deliveries for 7 days; reading them needs the `data.export` permission.
 
 ### Read-Only
 
