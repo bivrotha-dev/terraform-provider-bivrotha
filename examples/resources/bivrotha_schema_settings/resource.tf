@@ -5,4 +5,5 @@ resource "bivrotha_schema_settings" "purchase" {
     email = ["support"]
     phone = []
   })
+  unique_by = ["order_id"]
 }
