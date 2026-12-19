@@ -20,7 +20,12 @@ resource "bivrotha_experiment" "checkout" {
   name           = "One-page checkout"
   primary_metric = "purchase"
   hypothesis     = "A shorter checkout converts more visitors."
-  guardrails     = jsonencode([{ event = "refund", max_drop_pct = 5 }])
+  guardrails = jsonencode([
+    { event = "refund", max_drop_pct = 5 },
+    { metric = { event = "refund_requested", kind = "count" }, direction = "rise", max_change_pct = 10 },
+  ])
+  secondary_metrics = jsonencode([{ event = "page_view", kind = "count" }])
+  analysis          = "sequential"
 }
 ```
 
@@ -46,20 +51,24 @@ resource "bivrotha_experiment" "titles" {
 - `property_id` (String, Required, forces replacement)
 - `flag_key` (String, Required, forces replacement)
 - `name` (String, Required)
-- `primary_metric` (String, Required) Event name; for unit item also a ready-made metric name (favorite_rate, view_to_offer_rate, views_per_day, offers_per_day, sale).
+- `primary_metric` (String, Required) Event name (conversion = did it after first exposure); for unit item also a ready-made metric name (favorite_rate, view_to_offer_rate, views_per_day, offers_per_day, sale).
 - `hypothesis` (String, Optional)
-- `guardrails` (String (JSON), Optional)
+- `primary_metric_spec` (String (JSON), Optional) The primary metric as an object (`event`, `kind`, `where`, `valueAttr`, `windowSecs`, `retention`, `after`). Takes the place of `primary_metric`'s event-only form.
+- `guardrails` (String (JSON), Optional) A list of guardrails: `{event, max_drop_pct}`, or `{metric, direction, max_change_pct, min_exposed}` for any metric and a drop or a rise.
 - `control_variant` (String, Optional)
 - `baseline_rate` (Number, Optional, default 0.1)
 - `min_detectable_effect` (Number, Optional, default 0.1)
 - `alpha` (Number, Optional, default 0.05)
 - `power` (Number, Optional, default 0.8)
+- `baseline_mean` (Number, Optional) Count and sum primary metric: per-person mean in the control, for the sample size.
+- `baseline_sd` (Number, Optional) Count and sum primary metric: per-person standard deviation in the control.
+- `analysis` (String, Optional, default `sequential`) `sequential` (always-valid p-value, safe to peek) or `fixed` (p-value withheld until the planned sample).
 - `auto_rollback` (Bool, Optional, default true) Unit item has no guardrails: set it to false.
 - `unit` (String, Optional) subject (default) or item (a catalog item, MK-37).
 - `design` (String, Optional) Unit item: split (default) or sequential (needs `schedule`).
 - `item_key` (String, Optional) Unit item: event attribute that carries the item id (default item_id).
 - `exposure_event` (String, Optional) Unit item: event that is one exposure of an item (default item_viewed).
-- `metrics` (String (JSON), Optional) Unit item: further metrics, each a ready-made name or {name, event, per}; at most 8.
+- `metrics` (String (JSON), Optional) Further metrics. Subject experiment: up to 10 metric objects (same shape as `primary_metric_spec`), read out next to the primary and not corrected for multiple comparisons. Unit item: up to 8, each a ready-made name or {name, event, per}.
 - `item_scope` (String (JSON), Optional) Unit item: {ids} (up to 10000) or at least one of catalog, owner, category, brand; `comparison` names the items that show the time trend of a sequential design.
 - `schedule` (String (JSON), Optional) Sequential design: a list of {variant, startAt, endAt}, one period per variant, not overlapping.
 
