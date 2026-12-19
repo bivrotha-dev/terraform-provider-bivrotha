@@ -18,6 +18,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Added
 
 - Resources `bivrotha_lookalike_config` and `bivrotha_lookalike_seed`.
+- `bivrotha_catalog_feed`: `field_map` (JSON column mapping) and a sensitive computed `hook_token`. Changing `url`, `format`, `mode`, `every_minutes` or `field_map` now updates the feed in place (PATCH) and keeps its id and hook token; only `catalog` replaces it.
 - Resources `bivrotha_recommendation_slot`, `bivrotha_catalog_feed`, `bivrotha_computed_trait`,
   `bivrotha_warehouse_export`, `bivrotha_preference_definition`; list data sources for properties,
   audiences, destinations, sources, catalogs, slots, computed traits, warehouse connections and

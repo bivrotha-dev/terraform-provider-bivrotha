@@ -113,3 +113,47 @@ func TestSchemaSettingsRowPicksTheEvent(t *testing.T) {
 		t.Fatal("an event never saved has no state")
 	}
 }
+
+// RC-45: only the catalog forces a new feed; every other setting is a PATCH that keeps the id and the hook token.
+func TestCatalogFeedChangesUpdateInPlace(t *testing.T) {
+	r := newCatalogFeedResource().(*docResource)
+	for _, f := range r.fields {
+		if f.replace != (f.tf == "catalog") {
+			t.Errorf("%s: replace=%v, only catalog may force replacement", f.tf, f.replace)
+		}
+		if f.tf == "hook_token" && (!f.sensitive || !f.computed) {
+			t.Errorf("hook_token must be computed and sensitive")
+		}
+	}
+	c, got := stubAPI(t, map[string]string{
+		"POST /api/v1/catalogs/feeds":  `{"id":"f1","catalog":"shop","everyMinutes":60,"hookToken":"bvfeed_abc"}`,
+		"PATCH /api/v1/catalogs/feeds": `{"id":"f1","catalog":"shop","everyMinutes":5}`,
+	})
+	ctx := context.Background()
+	v := vals{"catalog": "shop", "url": "https://h.test/f.json", "format": "json", "everyMinutes": 60.0}
+	row, err := r.write(ctx, c, v, nil)
+	if err != nil || row["hookToken"] != "bvfeed_abc" {
+		t.Fatalf("create %v %v", row, err)
+	}
+	// interval change: one PATCH of the settings, no DELETE, the token is carried over from the state
+	next := vals{"$id": "f1", "catalog": "shop", "url": "https://h.test/f.json", "format": "json", "everyMinutes": 5.0}
+	prior := vals{"$id": "f1", "hookToken": "bvfeed_abc", "fieldMap": map[string]any{"owner": "seller"}}
+	row, err = r.write(ctx, c, next, prior)
+	if err != nil || row["id"] != "f1" || row["hookToken"] != "bvfeed_abc" {
+		t.Fatalf("update %v %v", row, err)
+	}
+	last := (*got)[len(*got)-1]
+	body, _ := last.body.(map[string]any)
+	if last.method != "PATCH" || body["everyMinutes"] != 5.0 || body["catalog"] != nil || body["hookToken"] != nil {
+		t.Fatalf("patch %v", last)
+	}
+	// a mapping removed from the config is cleared, not left behind
+	if m, ok := body["fieldMap"].(map[string]any); !ok || len(m) != 0 {
+		t.Fatalf("fieldMap should be cleared: %v", body)
+	}
+	for _, c := range *got {
+		if c.method == "DELETE" {
+			t.Fatalf("an in-place update must not delete the feed: %v", *got)
+		}
+	}
+}
