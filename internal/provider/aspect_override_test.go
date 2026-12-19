@@ -39,6 +39,48 @@ func TestAspectOverrideResourceLifecycle(t *testing.T) {
 	}
 }
 
+func TestAspectOverrideValueFields(t *testing.T) {
+	row := `{"key":"a.cond","override":{"disabled":false,"label":null,"purposes":null,"explicitConsent":null,"halfLifeDays":1,"extraValues":["new_with_tags"],"valueAliases":{"nwt":"new_with_tags"},"inferable":false,"updatedAt":"2026-12-19T00:00:00Z"}}`
+	c, got := stubAPI(t, map[string]string{
+		"PUT /api/v1/aspects/a.cond/override": row,
+		"GET /api/v1/aspects/a.cond":          row,
+	})
+	r := newAspectOverrideResource().(*docResource)
+	ctx := context.Background()
+	v := vals{
+		"key": "a.cond", "halfLifeDays": float64(1), "extraValues": []any{"new_with_tags"},
+		"valueAliases": map[string]any{"nwt": "new_with_tags"}, "inferable": false,
+	}
+	out, err := r.write(ctx, c, v, nil)
+	if err != nil || out["halfLifeDays"] != float64(1) || out["inferable"] != false {
+		t.Fatalf("write %v %v", out, err)
+	}
+	b := (*got)[0].body.(map[string]any)
+	if b["halfLifeDays"] != float64(1) || b["inferable"] != false || b["valueAliases"].(map[string]any)["nwt"] != "new_with_tags" ||
+		b["extraValues"].([]any)[0] != "new_with_tags" {
+		t.Fatalf("body %v", b)
+	}
+	live, err := r.read(ctx, c, vals{"key": "a.cond"})
+	if err != nil || live["extraValues"].([]any)[0] != "new_with_tags" || live["valueAliases"].(map[string]any)["nwt"] != "new_with_tags" {
+		t.Fatalf("read %v %v", live, err)
+	}
+	// unset attributes go out as null: the PUT replaces the whole override
+	if _, err := r.write(ctx, c, vals{"key": "a.cond"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	b = (*got)[len(*got)-1].body.(map[string]any)
+	for _, k := range []string{"halfLifeDays", "extraValues", "valueAliases", "inferable"} {
+		if x, ok := b[k]; !ok || x != nil {
+			t.Fatalf("%s must be sent as null, got %v (present %v)", k, x, ok)
+		}
+	}
+	// the API lower-cases alias keys, so a mixed-case key would never settle
+	if _, err := r.write(ctx, c, vals{"key": "a.cond", "valueAliases": map[string]any{"NWT": "x"}}, nil); err == nil ||
+		!strings.Contains(err.Error(), "lower-case") {
+		t.Fatalf("upper-case alias key: %v", err)
+	}
+}
+
 func TestPlanUpgradeRequiredNamesThePlan(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusPaymentRequired)
