@@ -33,6 +33,7 @@ resource "bivrotha_destination" "hook" {
 
 ### Read-Only
 
+- `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 - `id` (String) Destination id.
 
 ## Import

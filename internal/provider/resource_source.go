@@ -26,6 +26,8 @@ type sourceModel struct {
 	Origins    types.Set    `tfsdk:"allowed_origins"`
 	AppIDs     types.Set    `tfsdk:"app_ids"`
 	PublicKey  types.String `tfsdk:"public_key"`
+	// DashboardURL (OP-33): where the source is in the dashboard.
+	DashboardURL types.String `tfsdk:"dashboard_url"`
 }
 
 func newSourceResource() resource.Resource { return &sourceResource{} }
@@ -43,8 +45,9 @@ func (r *sourceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 	resp.Schema = schema.Schema{
 		Description: "An event source: a backend with a write key, or one shipped client with a public key of its own. Destroy revokes its keys.",
 		Attributes: map[string]schema.Attribute{
-			"id":   computedStr("Source id."),
-			"kind": kind,
+			"id":            computedStr("Source id."),
+			"dashboard_url": dashboardURLAttr(),
+			"kind":          kind,
 			"allowed_origins": schema.SetAttribute{Optional: true, ElementType: types.StringType,
 				Description: "Public sources: domains or whole origins the key may be used from. Empty: the property's domains."},
 			"app_ids": schema.SetAttribute{Optional: true, ElementType: types.StringType,
@@ -62,6 +65,7 @@ func (r *sourceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 func (m *sourceModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.Name, m.PropertyID, m.Prefix = str(row, "id"), str(row, "name"), str(row, "propertyId"), str(row, "prefix")
 	m.Kind, m.PublicKey = str(row, "kind"), str(row, "publicKey")
+	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	for k, set := range map[string]*types.Set{"tags": &m.Tags, "allowedOrigins": &m.Origins, "appIds": &m.AppIDs} {
 		if t := stringList(row, k); len(t) > 0 || !set.IsNull() {
 			*set, _ = types.SetValueFrom(ctx, types.StringType, t)

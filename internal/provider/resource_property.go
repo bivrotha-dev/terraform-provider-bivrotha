@@ -26,6 +26,8 @@ type propertyModel struct {
 	PublicKey   types.String `tfsdk:"public_key"`
 	Domains     types.List   `tfsdk:"domains"`
 	CreatedAt   types.String `tfsdk:"created_at"`
+	// DashboardURL (OP-33): where the property is in the dashboard.
+	DashboardURL types.String `tfsdk:"dashboard_url"`
 	// TrustedProxies (ID-8): egress IPs/CIDRs of the customer's own first-party proxy.
 	TrustedProxies types.List `tfsdk:"trusted_proxies"`
 }
@@ -57,7 +59,8 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"public_key":   computedStr("Public key."),
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
-			"created_at": computedStr("Creation time."),
+			"created_at":    computedStr("Creation time."),
+			"dashboard_url": dashboardURLAttr(),
 			"trusted_proxies": schema.ListAttribute{Optional: true, Computed: true,
 				ElementType: types.StringType,
 				Description: "Egress IPs or CIDRs of your own first-party proxy (up to 20); the edge " +
@@ -70,6 +73,7 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.OrgID, m.PublicKey, m.CreatedAt = str(row, "id"), str(row, "orgId"), str(row, "publicKey"), str(row, "createdAt")
 	m.NicheNode, m.SharingMode, m.Environment = str(row, "nicheNode"), str(row, "sharingMode"), str(row, "environment")
+	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	m.Domains, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "domains"))
 	m.TrustedProxies, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "trustedProxies"))
 }

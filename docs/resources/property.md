@@ -38,6 +38,7 @@ resource "bivrotha_property" "web" {
 - `public_key` (String)
 - `domains` (List of String) Verified domains.
 - `created_at` (String)
+- `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 
 ## Import
 

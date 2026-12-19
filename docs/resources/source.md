@@ -54,6 +54,7 @@ resource "bivrotha_source" "extension" {
 
 ### Read-Only
 
+- `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 - `id` (String) Source id.
 - `prefix` (String) Server sources: prefix of the current write key.
 - `public_key` (String) Public sources: the key the client ships with.
