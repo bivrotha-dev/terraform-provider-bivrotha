@@ -103,11 +103,15 @@ func TestSchemaSettingsRowPicksTheEvent(t *testing.T) {
 	rows := []map[string]any{
 		{"eventName": "a", "compatibility": "none", "sensitive": map[string]any{}},
 		{"eventName": "purchase", "compatibility": "minor",
-			"sensitive": map[string]any{"email": []any{"support"}}},
+			"sensitive":     map[string]any{"email": []any{"support"}},
+			"subjectMatter": map[string]any{"title": "item"}},
 	}
 	got := schemaSettingsRow(rows, "purchase")
 	if got["compatibility"] != "minor" || got["eventName"] != "purchase" {
 		t.Fatalf("got %v", got)
+	}
+	if m, ok := got["subjectMatter"].(map[string]any); !ok || m["title"] != "item" {
+		t.Fatalf("the item fields are read back: %v", got)
 	}
 	if schemaSettingsRow(rows, "missing") != nil {
 		t.Fatal("an event never saved has no state")
