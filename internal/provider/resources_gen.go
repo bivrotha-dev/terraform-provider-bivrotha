@@ -28,6 +28,7 @@ func generatedResources() []func() resource.Resource {
 		newLookalikeSeedResource,
 		newMemberPolicyResource,
 		newMemberResource,
+		newNetworkControlsResource,
 		newOrgResource,
 		newPredictionResource,
 		newPreferenceCentreResource,
