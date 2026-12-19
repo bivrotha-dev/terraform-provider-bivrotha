@@ -19,7 +19,7 @@ var wantResources = []string{
 	"bivrotha_aspect_override", "bivrotha_audience", "bivrotha_catalog", "bivrotha_catalog_feed",
 	"bivrotha_computed_trait", "bivrotha_connector_source", "bivrotha_consent_settings",
 	"bivrotha_destination", "bivrotha_event_policy", "bivrotha_experiment", "bivrotha_flag",
-	"bivrotha_handoff", "bivrotha_identity_rules", "bivrotha_journey", "bivrotha_lookalike_config",
+	"bivrotha_handoff", "bivrotha_identity_kind", "bivrotha_identity_rules", "bivrotha_journey", "bivrotha_lookalike_config",
 	"bivrotha_lookalike_seed", "bivrotha_member", "bivrotha_member_policy", "bivrotha_prediction",
 	"bivrotha_preference_centre", "bivrotha_preference_definition", "bivrotha_property",
 	"bivrotha_recommendation_slot", "bivrotha_schema", "bivrotha_schema_settings", "bivrotha_sdk_config",
