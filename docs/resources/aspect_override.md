@@ -38,5 +38,6 @@ resource "bivrotha_aspect_override" "no_income" {
 - `label` (String) Label shown instead of the standard one.
 - `purposes` (List of String) Purposes instead of the standard ones.
 - `explicit_consent` (Boolean) Require explicit consent.
+- `etag` (String, Read-only) ETag of the aspect when last read; sent as `If-Match` on change and destroy (a 412 means it changed since: refresh and apply again).
 - `updated_at` (String, Read-only) When the override last changed.
 - `id` (String, Read-only) The aspect key.

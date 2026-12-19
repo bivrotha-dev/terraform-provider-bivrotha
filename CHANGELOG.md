@@ -6,7 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
-- Resource `bivrotha_aspect_override` (PUT/DELETE `/api/v1/aspects/{key}/override`; import by aspect key).
+- Resource `bivrotha_aspect_override` (PUT/DELETE `/api/v1/aspects/{key}/override`; import by aspect key). Sends `If-Match` with the stored ETag; a 412 asks you to refresh.
 - A 402 `plan_upgrade_required` now reads as "<feature> needs the <requiredPlan> plan" in diagnostics.
 
 ## [Unreleased]

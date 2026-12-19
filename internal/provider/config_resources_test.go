@@ -157,12 +157,12 @@ func TestFlagResource(t *testing.T) {
 	}
 	// Import by id seeds the keys.
 	imp, _ := schemaOf(t, d)
+	// Build a fresh map: As hands back the state's own map, so nulling it in place would wipe st.
+	cur := map[string]tftypes.Value{}
+	_ = st.Raw.As(&cur)
 	m := map[string]tftypes.Value{}
-	_ = st.Raw.As(&m)
-	for k, v := range m {
-		if k != "id" {
-			m[k] = tftypes.NewValue(v.Type(), nil)
-		}
+	for k, v := range cur {
+		m[k] = tftypes.NewValue(v.Type(), nil)
 	}
 	m["id"] = tftypes.NewValue(tftypes.String, "p1/checkout")
 	imp.Raw = tftypes.NewValue(st.Raw.Type(), m)
@@ -172,7 +172,7 @@ func TestFlagResource(t *testing.T) {
 	resp := resource.DeleteResponse{State: st}
 	d.Delete(context.Background(), resource.DeleteRequest{State: st}, &resp)
 	if _, ok := docRead(t, d, st); ok || len(f.flags) != 0 {
-		t.Fatalf("not deleted: %v", f.calls)
+		t.Fatalf("not deleted: %v %v %v", f.calls, f.flags, resp.Diagnostics)
 	}
 }
 

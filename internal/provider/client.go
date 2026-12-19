@@ -40,6 +40,9 @@ func (e *APIError) Error() string {
 			return fmt.Sprintf("%s %s: %s needs the %s plan (plan_upgrade_required): %s", e.Method, e.Path, b.FeatureName, b.RequiredPlan, b.Message)
 		}
 	}
+	if e.Status == http.StatusPreconditionFailed {
+		return fmt.Sprintf("%s %s: changed since Terraform last read it (HTTP 412, ETag mismatch); run terraform refresh/plan and apply again", e.Method, e.Path)
+	}
 	return fmt.Sprintf("%s %s: HTTP %d %s", e.Method, e.Path, e.Status, strings.TrimSpace(e.Body))
 }
 
@@ -50,6 +53,12 @@ func isNotFound(err error) bool {
 
 // Do sends body as JSON (if non-nil) and decodes the response into out (if non-nil).
 func (c *Client) Do(ctx context.Context, method, path string, query url.Values, body, out any) error {
+	_, err := c.send(ctx, method, path, query, body, out, "")
+	return err
+}
+
+// send is Do that also sends If-Match (when ifMatch is set) and returns the response headers (ETag).
+func (c *Client) send(ctx context.Context, method, path string, query url.Values, body, out any, ifMatch string) (http.Header, error) {
 	q := url.Values{}
 	for k, v := range query {
 		q[k] = v
@@ -66,13 +75,13 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rd = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("content-type", "application/json")
 	if c.Token != "" {
@@ -80,6 +89,9 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	if c.ConfirmEnv != "" && method != http.MethodGet {
 		req.Header.Set("x-confirm-environment", c.ConfirmEnv)
+	}
+	if ifMatch != "" {
+		req.Header.Set("if-match", ifMatch)
 	}
 	if c.ApprovalID != "" && method != http.MethodGet {
 		req.Header.Set("x-config-approval", c.ApprovalID)
@@ -90,17 +102,17 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	res, err := hc.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(res.Body)
 	if res.StatusCode >= 300 {
-		return &APIError{method, path, res.StatusCode, string(data)}
+		return nil, &APIError{method, path, res.StatusCode, string(data)}
 	}
 	if out == nil || len(bytes.TrimSpace(data)) == 0 {
-		return nil
+		return res.Header, nil
 	}
-	return json.Unmarshal(data, out)
+	return res.Header, json.Unmarshal(data, out)
 }
 
 // list reads a collection; routes return either a bare array or {items: [...]} (destinations).

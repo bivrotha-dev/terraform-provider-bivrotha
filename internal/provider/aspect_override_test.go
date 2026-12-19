@@ -51,3 +51,41 @@ func TestPlanUpgradeRequiredNamesThePlan(t *testing.T) {
 		t.Fatalf("402: %v", err)
 	}
 }
+
+func TestAspectOverrideIfMatch(t *testing.T) {
+	var ifMatch []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ifMatch = append(ifMatch, r.Method+" "+r.Header.Get("If-Match"))
+		if r.Header.Get("If-Match") == `"stale"` {
+			w.WriteHeader(http.StatusPreconditionFailed)
+			return
+		}
+		w.Header().Set("ETag", `"v2"`)
+		_, _ = w.Write([]byte(`{"key":"a.b","override":{"disabled":true,"updatedAt":"2026-12-18T00:00:00Z"}}`))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL}
+	r := newAspectOverrideResource().(*docResource)
+	ctx := context.Background()
+	row, err := r.write(ctx, c, vals{"key": "a.b", "disabled": true}, nil)
+	if err != nil || row["etag"] != `"v2"` {
+		t.Fatalf("create etag: %v %v", row, err)
+	}
+	if live, _ := r.read(ctx, c, vals{"key": "a.b"}); live["etag"] != `"v2"` {
+		t.Fatalf("read etag: %v", live)
+	}
+	if _, err := r.write(ctx, c, vals{"key": "a.b"}, vals{"key": "a.b", "etag": `"v2"`}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.write(ctx, c, vals{"key": "a.b"}, vals{"key": "a.b", "etag": `"stale"`})
+	if err == nil || !strings.Contains(err.Error(), "412") || !strings.Contains(err.Error(), "changed since") {
+		t.Fatalf("412: %v", err)
+	}
+	if err := r.del(ctx, c, vals{"key": "a.b", "etag": `"v2"`}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"PUT ", "GET ", `PUT "v2"`, `PUT "stale"`, `DELETE "v2"`}
+	if strings.Join(ifMatch, "|") != strings.Join(want, "|") {
+		t.Fatalf("If-Match sent: %q", ifMatch)
+	}
+}
