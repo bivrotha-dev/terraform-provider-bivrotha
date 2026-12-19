@@ -90,6 +90,9 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 	if c.Token == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("token"), "Missing token", "Set token or BIVROTHA_TOKEN.")
 	}
+	if err := checkToken(c.Token); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("token"), "Not a management token", err.Error())
+	}
 	if c.Org == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("org"), "Missing org", "Set org or BIVROTHA_ORG.")
 	}

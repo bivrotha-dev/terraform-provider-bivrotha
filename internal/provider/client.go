@@ -27,6 +27,16 @@ type Client struct {
 	ApprovalID string
 }
 
+// checkToken refuses a property key where a management token is expected (DX-11). The management
+// API takes a bvpat_ token or an OAuth access token; a bvk_ secret key or bvp_ public key is for the
+// edge. The message never holds the token.
+func checkToken(token string) error {
+	if strings.HasPrefix(token, "bvk_") || strings.HasPrefix(token, "bvp_") {
+		return errors.New("not_a_management_token: the token is a property key (bvk_ or bvp_); use a bvpat_ management token")
+	}
+	return nil
+}
+
 type APIError struct {
 	Method, Path string
 	Status       int
