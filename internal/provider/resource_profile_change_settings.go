@@ -1,0 +1,59 @@
+package provider
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+// profileChangeDefaults are what the API answers for an org that never saved the settings (PF-94).
+var profileChangeDefaults = vals{
+	"interestThreshold":    0.5,
+	"scoreDelta":           0.1,
+	"scoreMoveMode":        "delta",
+	"scorePercentileDelta": 10.0,
+}
+
+// newProfileChangeSettingsResource: what makes the profile change feed record a change, one per org.
+func newProfileChangeSettingsResource() resource.Resource {
+	return &docResource{
+		typ: "profile_change_settings",
+		desc: "What makes the profile change feed record a change (one per org). score_moved fires for a " +
+			"person's first score, then by score_move_mode: delta (the score moved by score_delta), band " +
+			"(the percentile band changed) or percentile (the percentile moved by score_percentile_delta " +
+			"points). A field left out has its default. Destroy puts every field back to its default.",
+		fields: []field{
+			{tf: "score_move_mode", api: "scoreMoveMode", def: "delta", desc: "delta, band or percentile."},
+			{tf: "score_delta", api: "scoreDelta", kind: kNumber, def: 0.1, desc: "Mode delta: the score moved by at least this much, above 0 and at most 1."},
+			{tf: "score_percentile_delta", api: "scorePercentileDelta", kind: kNumber, def: 10.0, desc: "Mode percentile: points of percentile, above 0 and at most 100."},
+			{tf: "interest_threshold", api: "interestThreshold", kind: kNumber, def: 0.5, desc: "An interest crossing it upwards records interest_crossed, above 0 and at most 1."},
+		},
+		id: func(vals) string { return "profile_change_settings" },
+		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
+			var r vals
+			if err := c.Do(ctx, http.MethodGet, "profiles/changes/settings", nil, nil, &r); err != nil {
+				return nil, err
+			}
+			return r, nil
+		},
+		write: func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
+			body := vals{"orgId": c.Org}
+			for k, d := range profileChangeDefaults {
+				if x, ok := v[k]; ok && x != nil {
+					body[k] = x
+				} else {
+					body[k] = d
+				}
+			}
+			return nil, c.Do(ctx, http.MethodPut, "profiles/changes/settings", nil, body, nil)
+		},
+		del: func(ctx context.Context, c *Client, v vals) error {
+			body := vals{"orgId": c.Org}
+			for k, d := range profileChangeDefaults {
+				body[k] = d
+			}
+			return c.Do(ctx, http.MethodPut, "profiles/changes/settings", nil, body, nil)
+		},
+	}
+}
