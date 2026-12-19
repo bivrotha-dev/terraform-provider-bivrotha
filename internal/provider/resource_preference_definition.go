@@ -16,6 +16,7 @@ func newPreferenceDefinitionResource() resource.Resource {
 			{tf: "type", api: "type", required: true, desc: "boolean, string, number or enum."},
 			{tf: "allowed", api: "allowed", kind: kStrings, desc: "Allowed values (enum)."},
 			{tf: "description", api: "description", def: "", desc: "What the preference means."},
+			{tf: "match", api: "match", kind: kJSON, desc: "Binds the key to an item field so recommend can rank by it, as JSON (use jsonencode): {field = \"attributes.style\", mode = \"lift\", weight = 0.5}. field is id, brand, category, owner, locale, currency or attributes.<key>; mode lift or filter. Unset: the key does not rank."},
 		},
 		id:     func(v vals) string { return sv(v, "key") },
 		fromID: func(id string) vals { return vals{"key": id} },
