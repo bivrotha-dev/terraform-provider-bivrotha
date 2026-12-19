@@ -19,7 +19,8 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "session_timeout_seconds", api: "sessionTimeoutSeconds", kind: kNumber, def: float64(1800), desc: "Inactivity in seconds that ends a session (60 to 86400, EV-22)."},
 			{tf: "unknown_events", api: "unknownEvents", desc: "What to do with an event no schema covers: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
-			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, dailyBudget, schemaMode, piiMode}; use jsonencode. schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
+			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, sampleBy event|subject|session, dailyBudget, onOverBudget drop|quarantine|sample, overBudgetSampleRate 0..1, schemaMode, piiMode}; use jsonencode. sampleBy subject keeps a person's events together so funnels stay whole; onOverBudget decides what happens past dailyBudget (EV-67, EV-68). schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
+			{tf: "never_sample", api: "neverSample", kind: kStrings, desc: "Event names no sampling rule applies to (EV-67), up to 200. Unset: identify, traits, group and every event with a revenue field. An empty list exempts nothing. A rule that samples a listed event is refused (never_sample_conflict)."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
 		fromID: func(id string) vals { return vals{"propertyId": id} },
@@ -34,7 +35,7 @@ func newEventPolicyResource() resource.Resource {
 			}
 			return vals{
 				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"],
-				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"],
+				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "neverSample": r["neverSample"],
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -43,6 +44,8 @@ func newEventPolicyResource() resource.Resource {
 				"schemaMode": v["schemaMode"], "piiMode": v["piiMode"], "sessionTimeoutSeconds": v["sessionTimeoutSeconds"],
 				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"],
 			}
+			// unset sends null: the default never-sample list
+			body["neverSample"] = v["neverSample"]
 			if v["rules"] != nil {
 				body["rules"] = v["rules"]
 			}
