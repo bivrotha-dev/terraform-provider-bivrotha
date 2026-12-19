@@ -4,8 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
+	"sort"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -24,6 +27,10 @@ type destinationModel struct {
 	Name      types.String `tfsdk:"name"`
 	Config    types.Map    `tfsdk:"config"`
 	Enabled   types.Bool   `tfsdk:"enabled"`
+	// Scope: events outside it are logged `filtered`. Empty or unset = every property / environment / event.
+	PropertyIDs  types.Set    `tfsdk:"property_ids"`
+	Environments types.Set    `tfsdk:"environments"`
+	Filter       types.String `tfsdk:"filter"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -42,6 +49,12 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
 				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
+			"property_ids": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Only events of these properties (ids of the organization) are delivered; unset = every property."},
+			"environments": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Only events of properties in these environments (`dev`, `staging`, `prod`) are delivered; unset = every environment."},
+			"filter": schema.StringAttribute{Optional: true,
+				Description: "A condition over the event as JSON (`{\"all\":[{\"path\":\"attributes.total\",\"gt\":0}]}`): `path` with eq, ne, exists, absent, gt, lt, in or contains; `not`, `all`, `any`; `audience`. Paths read name, property_id, subject, attributes, context and traits. Unset = every event."},
 		},
 	}
 }
@@ -66,6 +79,7 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	if e, ok := row["enabled"].(bool); ok {
 		m.Enabled = types.BoolValue(e)
 	}
+	m.fillScope(ctx, row)
 	live, ok := row["config"].(map[string]any)
 	if !ok {
 		return
@@ -85,10 +99,56 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	}
 }
 
-func (m *destinationModel) body(ctx context.Context) map[string]any {
+func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	cfg := map[string]string{}
 	m.Config.ElementsAs(ctx, &cfg, false)
-	return map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	b := map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	for key, set := range map[string]types.Set{"propertyIds": m.PropertyIDs, "environments": m.Environments} {
+		var vals []string
+		set.ElementsAs(ctx, &vals, false)
+		if len(vals) > 0 {
+			sort.Strings(vals)
+			b[key] = vals
+		}
+	}
+	if f := strings.TrimSpace(m.Filter.ValueString()); f != "" {
+		var cond map[string]any
+		if err := json.Unmarshal([]byte(f), &cond); err != nil {
+			return nil, fmt.Errorf("filter must be a JSON object: %w", err)
+		}
+		b["filter"] = cond
+	}
+	return b, nil
+}
+
+// fillScope reads property_ids, environments and filter back. An empty list stays unset when the
+// configuration left it unset, and a filter that means the same JSON keeps the configured text.
+func (m *destinationModel) fillScope(ctx context.Context, row map[string]any) {
+	list := func(key string, cur types.Set) types.Set {
+		var vals []string
+		if a, ok := row[key].([]any); ok {
+			for _, v := range a {
+				vals = append(vals, fmt.Sprint(v))
+			}
+		}
+		if len(vals) == 0 && cur.IsNull() {
+			return cur
+		}
+		set, _ := types.SetValueFrom(ctx, types.StringType, vals)
+		return set
+	}
+	m.PropertyIDs, m.Environments = list("propertyIds", m.PropertyIDs), list("environments", m.Environments)
+	live, ok := row["filter"].(map[string]any)
+	if !ok {
+		m.Filter = types.StringNull()
+		return
+	}
+	var cur map[string]any
+	if json.Unmarshal([]byte(m.Filter.ValueString()), &cur) == nil && reflect.DeepEqual(cur, live) {
+		return
+	}
+	b, _ := json.Marshal(live)
+	m.Filter = types.StringValue(string(b))
 }
 
 func (r *destinationResource) setEnabled(ctx context.Context, id string, on bool) (map[string]any, error) {
@@ -103,8 +163,13 @@ func (r *destinationResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	body, err := m.body(ctx)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("filter"), "Invalid filter", err.Error())
+		return
+	}
 	var row map[string]any
-	if err := r.c.Do(ctx, http.MethodPost, "destinations", nil, m.body(ctx), &row); err != nil {
+	if err := r.c.Do(ctx, http.MethodPost, "destinations", nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Create destination failed", err.Error())
 		return
 	}
@@ -146,7 +211,12 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	id := st.ID.ValueString()
-	if err := r.c.Do(ctx, http.MethodPut, "destinations/"+id, nil, m.body(ctx), nil); err != nil {
+	body, err := m.body(ctx)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("filter"), "Invalid filter", err.Error())
+		return
+	}
+	if err := r.c.Do(ctx, http.MethodPut, "destinations/"+id, nil, body, nil); err != nil {
 		resp.Diagnostics.AddError("Update destination failed", err.Error())
 		return
 	}

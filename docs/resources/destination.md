@@ -20,6 +20,15 @@ resource "bivrotha_destination" "hook" {
   config     = { url = "https://example.com/hook" }
   enabled    = true
 }
+
+resource "bivrotha_destination" "seller_email" {
+  catalog_id   = "webhook.signed"
+  name         = "Seller orders"
+  config       = { url = "https://example.com/orders", secret = var.orders_secret }
+  property_ids = [bivrotha_property.seller.id]
+  environments = ["prod"]
+  filter       = jsonencode({ all = [{ path = "attributes.total", gt = 0 }] })
+}
 ```
 
 ## Schema
@@ -30,6 +39,11 @@ resource "bivrotha_destination" "hook" {
 - `name` (String, Required)
 - `config` (Map of String, Required, Sensitive) Connector settings. The API exposes only per-key SHA-256 digests, so out-of-band changes are detected by digest.
 - `enabled` (Boolean, Optional) Defaults to `true`.
+- `property_ids` (Set of String, Optional) Only events of these properties (ids of the organization) are delivered. Unset delivers every property.
+- `environments` (Set of String, Optional) Only events of properties in these environments (`dev`, `staging`, `prod`) are delivered. Unset delivers every environment.
+- `filter` (String, Optional) A condition over the event as JSON, for example `jsonencode({ all = [{ path = "attributes.total", gt = 0 }] })`: `path` with one of `eq`, `ne`, `exists`, `absent`, `gt`, `lt`, `in`, `contains`; `not`, `all`, `any`; `audience` (an audience id or name). Paths read `name`, `property_id`, `subject`, `attributes`, `context` and `traits`. At most 4096 bytes. Unset delivers every event.
+
+An event outside the scope is not sent; the delivery log records it as `filtered` with the error `property`, `environment` or `filter`.
 
 ### Read-Only
 
