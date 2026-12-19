@@ -87,8 +87,37 @@ func TestLookalikeConfigResourceRoundTrip(t *testing.T) {
 	if len(*got) != 3 || (*got)[0].body.(map[string]any)["k"] != 80.0 {
 		t.Fatalf("calls %v", *got)
 	}
-	if d := (*got)[2]; d.method != "PUT" || d.body.(map[string]any)["k"] != 50.0 {
+	if d := (*got)[2]; d.method != "PUT" || d.body.(map[string]any)["k"] != 50.0 || d.body.(map[string]any)["blockWeightsPreset"] != "balanced" {
 		t.Fatalf("destroy restores defaults: %v", d)
+	}
+}
+
+func TestLookalikeConfigBlockWeightsPreset(t *testing.T) {
+	base := vals{"k": 50.0, "horizonDays": 30.0}
+	with := func(extra vals) vals {
+		v := vals{}
+		for k, x := range base {
+			v[k] = x
+		}
+		for k, x := range extra {
+			v[k] = x
+		}
+		return v
+	}
+	got, err := lookalikeConfigBody(with(vals{"blockWeightsPreset": "cold_start"}))
+	if err != nil || got["blockWeightsPreset"] != "cold_start" || got["blockWeights"] != nil {
+		t.Fatalf("preset body: %v %v", got, err)
+	}
+	for _, p := range []string{"balanced", "cold_start", "behaviour", "unique_inventory"} {
+		if _, err := lookalikeConfigBody(with(vals{"blockWeightsPreset": p})); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	if _, err := lookalikeConfigBody(with(vals{"blockWeightsPreset": "custom"})); err == nil {
+		t.Error("custom is what GET reports for hand-set weights, never a value to send")
+	}
+	if _, err := lookalikeConfigBody(with(vals{"blockWeightsPreset": "balanced", "blockWeights": map[string]any{"A": 0.2}})); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Errorf("both: %v", err)
 	}
 }
 
