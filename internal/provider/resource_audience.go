@@ -24,6 +24,8 @@ type audienceModel struct {
 	Purpose    types.String `tfsdk:"purpose"`
 	Usage      types.String `tfsdk:"usage"`
 	KMin       types.Int64  `tfsdk:"k_min"`
+	Unit       types.String `tfsdk:"unit"`
+	GroupKind  types.String `tfsdk:"group_kind"`
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
@@ -42,6 +44,8 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"purpose":    schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
 			"usage":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
 			"k_min":      schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+			"unit":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
+			"group_kind": schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
 		},
 	}
 }
@@ -55,6 +59,12 @@ func (m *audienceModel) fill(row map[string]any) {
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
 	}
+	if u, ok := row["unit"].(string); ok {
+		m.Unit = types.StringValue(u)
+	}
+	if k, ok := row["groupKind"].(string); ok {
+		m.GroupKind = types.StringValue(k)
+	}
 }
 
 func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel) error {
@@ -66,6 +76,12 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	body := map[string]any{"name": m.Name.ValueString(), "definition": def, "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
 	if u := m.Usage.ValueString(); u != "" {
 		body["usage"] = u
+	}
+	if u := m.Unit.ValueString(); u != "" {
+		body["unit"] = u
+	}
+	if k := m.GroupKind.ValueString(); k != "" {
+		body["groupKind"] = k
 	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err

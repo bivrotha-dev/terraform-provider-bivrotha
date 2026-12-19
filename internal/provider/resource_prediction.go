@@ -20,6 +20,8 @@ func newPredictionResource() resource.Resource {
 			{tf: "epochs", api: "epochs", kind: kNumber, def: 200.0, desc: "Training epochs."},
 			{tf: "holdout_pct", api: "holdout_pct", kind: kNumber, def: 20.0, desc: "Holdout percent."},
 			{tf: "min_examples", api: "min_examples", kind: kNumber, def: 100.0, desc: "Minimum training examples."},
+			{tf: "unit", api: "unit", def: "person", desc: "What is scored: person (default) or group (from the events that name each group)."},
+			{tf: "group_kind", api: "group_kind", desc: "Kind of group; required when unit is group."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
