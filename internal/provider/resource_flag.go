@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"net/http"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -56,11 +57,11 @@ func newFlagResource() resource.Resource {
 				body["guardrail_baseline_days"] = 7
 			}
 			var out vals
-			err := c.Do(ctx, http.MethodPut, "flags", q("propertyId", sv(v, "propertyId")), body, &out)
+			err := c.Do(ctx, http.MethodPut, "flags/"+url.PathEscape(sv(v, "key")), q("propertyId", sv(v, "propertyId")), body, &out)
 			return out, err
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
-			return c.Do(ctx, http.MethodDelete, "flags", q("propertyId", sv(v, "propertyId"), "key", sv(v, "key")), nil, nil)
+			return c.Do(ctx, http.MethodDelete, "flags/"+url.PathEscape(sv(v, "key")), q("propertyId", sv(v, "propertyId")), nil, nil)
 		},
 	}
 }

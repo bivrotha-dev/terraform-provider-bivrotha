@@ -48,12 +48,12 @@ func (f *cfgAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			out = append(out, x)
 		}
 		reply(out)
-	case p == "flags" && r.Method == http.MethodPut:
-		f.flags[b["key"].(string)] = b
+	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodPut:
+		f.flags[strings.TrimPrefix(p, "flags/")] = b
 		reply(b)
-	case p == "flags" && r.Method == http.MethodDelete:
-		delete(f.flags, r.URL.Query().Get("key"))
-		reply(map[string]any{"key": r.URL.Query().Get("key")})
+	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodDelete:
+		delete(f.flags, strings.TrimPrefix(p, "flags/"))
+		reply(map[string]any{"key": strings.TrimPrefix(p, "flags/")})
 	case p == "journeys" && r.Method == http.MethodGet:
 		reply(f.journeys)
 	case p == "journeys" && r.Method == http.MethodPost:
