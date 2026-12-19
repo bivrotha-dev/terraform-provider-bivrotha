@@ -91,7 +91,7 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				PlanModifiers: []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
 				Description:   "Share of the last hour's delivery attempts that failed from which the health is `degraded` (above 0, at most 1). Unset: 0.05 for a new destination."},
 			"health": schema.StringAttribute{Computed: true,
-				Description: "Health the delivery worker keeps: `ok`, `degraded`, `failing`, `needs_reauth` or `paused`. Read only; POST /destinations/{id}/resume (resume_destination in MCP, `bivrotha destinations resume`) resumes a paused one, and so does replacing its config."},
+				Description: "Health the delivery worker keeps: `ok`, `degraded`, `failing`, `needs_reauth` or `paused`. Read only and refreshed on every read: it is not kept across plans because an update can resume the destination and change it. POST /destinations/{id}/resume (resume_destination in MCP, `bivrotha destinations resume`) resumes a paused one, and so does replacing its config."},
 		},
 	}
 }
