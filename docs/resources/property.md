@@ -2,12 +2,12 @@
 page_title: "bivrotha_property Resource - bivrotha"
 subcategory: ""
 description: |-
-  A property (site or app). `niche_node`, `sharing_mode` and `environment` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
+  A property (site or app). `niche_node`, `sharing_mode`, `environment` and `timezone` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
 ---
 
 # bivrotha_property (Resource)
 
-A property (site or app). `niche_node`, `sharing_mode` and `environment` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
+A property (site or app). `niche_node`, `sharing_mode`, `environment` and `timezone` update in place. `terraform destroy` fails (409) while unrevoked API keys still point at the property.
 
 API: POST/GET `/api/v1/properties`.
 
@@ -18,6 +18,7 @@ resource "bivrotha_property" "web" {
   niche_node   = "commerce.fashion"
   sharing_mode = "private"
   environment  = "prod"
+  timezone     = "America/Los_Angeles"
 }
 ```
 
@@ -28,6 +29,9 @@ resource "bivrotha_property" "web" {
 - `niche_node` (String, Optional, forces replacement) Taxonomy node id (`GET /api/v1/network/taxonomy`), e.g. `commerce.fashion`.
 - `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
 - `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
+- `timezone` (String, Optional, updates in place) IANA time zone, for example `America/Los_Angeles`, that defines the
+  property's day: daily event budgets reset at its local midnight and analytics days start there. Default `UTC`.
+  Billing months and quotas stay UTC.
 - `trusted_proxies` (List of String, Optional, updates in place) Egress IPs or CIDRs of your own
   first-party proxy (up to 20); the edge reads the visitor's address from its `X-Forwarded-For`.
 
