@@ -38,6 +38,7 @@ resource "bivrotha_flag" "checkout" {
 - `purpose` (String, Optional) `personalization` (default) or `necessary`: an operational flag (kill switch, staged rollout) served without personalization consent. A necessary flag cannot target by audience or prediction score. Defaults to `personalization`.
 - `bucket_by` (String, Optional) What the bucket is hashed on: `subject` (default), `first_seen_id` (the variant survives signup) or `group:<kind>`. Defaults to `subject`.
 - `guardrails` (String, Optional) JSON list of `{event, max_drop_pct}`: rollout guardrails compared before/after the rollout; a breach kills the flag. Defaults to `[]`.
+- `rollout_plan` (String, Optional) JSON list of `{pct, hold_secs}` (use jsonencode): a staged rollout of at most 10 steps with a strictly rising pct. An enabled flag serves the first step and moves to the next once the hold has passed and no guardrail is breached; the last step needs no hold. Defaults to `[]`.
 - `guardrail_baseline_days` (Number, Optional) Days before the rollout used as the guardrail baseline (1 to 28). Defaults to 7.
 
 ### Read-Only
