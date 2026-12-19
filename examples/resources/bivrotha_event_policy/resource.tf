@@ -2,6 +2,7 @@ resource "bivrotha_event_policy" "shop" {
   property_id = bivrotha_property.shop.id
   schema_mode = "quarantine"
   pii_mode    = "redact"
+  session_timeout_seconds = 900
   rules = jsonencode({
     "*"       = { sampleRate = 1 }
     page_view = { sampleRate = 0.25 }

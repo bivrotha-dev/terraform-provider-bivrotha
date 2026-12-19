@@ -2,14 +2,14 @@
 page_title: "bivrotha_event_policy Resource - bivrotha"
 subcategory: ""
 description: |-
-  Event policy of one property: schema mode, PII mode and per-event sampling and daily budgets. Destroy restores the defaults.
+  Event policy of one property: schema mode, PII mode, session timeout and per-event sampling and daily budgets. Destroy restores the defaults.
 ---
 
 # bivrotha_event_policy (Resource)
 
 Event policy of one property: schema mode, PII mode and per-event sampling and daily budgets
 (EV-3, EV-5, EV-13). The edge applies it within about 30 seconds. Destroy restores the defaults
-(`warn`, `flag`, no rules).
+(`warn`, `flag`, 1800 seconds, no rules).
 
 API: GET/PUT `/api/v1/events/policy?propertyId=`.
 
@@ -20,6 +20,7 @@ resource "bivrotha_event_policy" "shop" {
   property_id = bivrotha_property.shop.id
   schema_mode = "quarantine"
   pii_mode    = "redact"
+  session_timeout_seconds = 900
   rules = jsonencode({
     "*"       = { sampleRate = 1 }
     page_view = { sampleRate = 0.25 }
@@ -35,6 +36,7 @@ resource "bivrotha_event_policy" "shop" {
 - `property_id` (String, Required, forces replacement)
 - `schema_mode` (String, Optional) `off`, `warn` (default), `quarantine` or `reject`.
 - `pii_mode` (String, Optional) `off`, `flag` (default), `redact` or `block`.
+- `session_timeout_seconds` (Number, Optional) Inactivity in seconds that ends a session, 60 to 86400 (default 1800). See [Sessions](/docs/concepts/sessions).
 - `rules` (String (JSON), Optional) Event name (or `*`) to `{sampleRate, dailyBudget}`.
 
 ### Read-Only
