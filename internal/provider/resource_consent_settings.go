@@ -28,22 +28,36 @@ func consentRegions(rows []any, propertyID string) []any {
 	return out
 }
 
+func orDefault(v, def string) string {
+	if v == "" {
+		return def
+	}
+	return v
+}
+
 func newConsentSettingsResource() resource.Resource {
-	put := func(ctx context.Context, c *Client, pid string, regions any) error {
-		return c.Do(ctx, http.MethodPut, "consent/settings", nil, vals{"orgId": c.Org, "propertyId": pid, "regions": regions}, nil)
+	put := func(ctx context.Context, c *Client, pid string, regions any, withdrawal, onRevoke string) error {
+		return c.Do(ctx, http.MethodPut, "consent/settings", nil, vals{
+			"orgId": c.Org, "propertyId": pid, "regions": regions,
+			"cmpWithdrawal": withdrawal, "onRevoke": onRevoke,
+		}, nil)
 	}
 	return &docResource{
 		typ:  "consent_settings",
-		desc: "Consent jurisdiction defaults of one property (CON-2, CON-12): the whole region set. Destroy clears the property's overrides so the org-wide rows apply. Sensitive under an approval policy: prefer `bivrotha apply`, or set the provider's approval_id.",
+		desc: "Consent settings of one property (CON-2, CON-12, CS-30, CS-37): the whole region set, what a full withdrawal relayed by the consent platform does, and what a revoke does to stored events. Destroy clears the property's overrides so the org-wide rows apply, and resets both options to their defaults. Sensitive under an approval policy: prefer `bivrotha apply`, or set the provider's approval_id.",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "regions", api: "regions", kind: kJSON, required: true, desc: "JSON list of {region, mode (opt_in|opt_out), defaultPurposes, honorGpc, honorDnt, verifyConsentRef}; give every field so it reads back equal."},
+			{tf: "cmp_withdrawal", api: "cmpWithdrawal", def: "revoke", desc: "What a full withdrawal relayed by the consent platform does: revoke (default; withdraws consent and what was derived from it) or erase (also tombstones the person and deletes the raw events). A change that denies only some purposes never erases."},
+			{tf: "on_revoke", api: "onRevoke", def: "keep", desc: "What a revoke that does not erase does to the raw events already stored: keep (default; until retention), strip_purpose (remove the revoked purposes from each event) or delete_if_no_purpose_left (also delete, permanently, events left with no purpose)."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
 		fromID: func(id string) vals { return vals{"propertyId": id} },
 		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
 			var r struct {
-				Regions []any `json:"regions"`
+				Regions       []any  `json:"regions"`
+				CMPWithdrawal string `json:"cmpWithdrawal"`
+				OnRevoke      string `json:"onRevoke"`
 			}
 			pid := sv(v, "propertyId")
 			if err := c.Do(ctx, http.MethodGet, "consent/settings", q("propertyId", pid), nil, &r); err != nil {
@@ -56,11 +70,17 @@ func newConsentSettingsResource() resource.Resource {
 			if len(regions) == 0 {
 				return nil, nil
 			}
-			return vals{"propertyId": pid, "regions": regions}, nil
+			return vals{
+				"propertyId": pid, "regions": regions,
+				"cmpWithdrawal": orDefault(r.CMPWithdrawal, "revoke"), "onRevoke": orDefault(r.OnRevoke, "keep"),
+			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
-			return nil, put(ctx, c, sv(v, "propertyId"), v["regions"])
+			return nil, put(ctx, c, sv(v, "propertyId"), v["regions"],
+				orDefault(sv(v, "cmpWithdrawal"), "revoke"), orDefault(sv(v, "onRevoke"), "keep"))
 		},
-		del: func(ctx context.Context, c *Client, v vals) error { return put(ctx, c, sv(v, "propertyId"), []any{}) },
+		del: func(ctx context.Context, c *Client, v vals) error {
+			return put(ctx, c, sv(v, "propertyId"), []any{}, "revoke", "keep")
+		},
 	}
 }
