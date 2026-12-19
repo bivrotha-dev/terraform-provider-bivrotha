@@ -6,3 +6,13 @@ resource "bivrotha_schema_settings" "purchase" {
     phone = []
   })
 }
+
+# fields that describe an item: a listing title with the word "kids" is not held back
+resource "bivrotha_schema_settings" "listing_view" {
+  event_name = "listing_view"
+  subject_matter = jsonencode({
+    title         = "item"
+    category      = "item"
+    "items.brand" = "item"
+  })
+}
