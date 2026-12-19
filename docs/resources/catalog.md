@@ -19,6 +19,7 @@ resource "bivrotha_catalog" "shop" {
   description = "Products for recommendations"
   # your own item embeddings (MK-40): send them as `vector` on catalog items
   vector = jsonencode({ name = "embedding", dimensions = 512, metric = "cosine" })
+  sell_score  = jsonencode({ enabled = true, horizonDays = 30 })
 }
 ```
 
@@ -29,6 +30,7 @@ resource "bivrotha_catalog" "shop" {
 - `name` (String, Required, forces replacement)
 - `description` (String, Optional)
 - `vector` (String, Optional) Item vector space as JSON (use jsonencode): `{name, dimensions (8-1024), metric (cosine, dot or l2)}`. Changing it while items hold vectors is refused (409); clear them first with DELETE `/catalogs/vectors`.
+- `sell_score` (String (JSON), Optional) Sell-through score (MK-38): {enabled, horizonDays} with horizonDays 7-90 (default 30). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting.
 
 ### Read-Only
 

@@ -9,7 +9,11 @@ import (
 
 func newCatalogResource() resource.Resource {
 	put := func(ctx context.Context, c *Client, v vals) (vals, error) {
-		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(vals{"name": v["name"], "description": sv(v, "description"), "vector": v["vector"]}), nil)
+		body := vals{"name": v["name"], "description": sv(v, "description"), "vector": v["vector"]}
+		if s, ok := v["sellScore"]; ok {
+			body["sellScore"] = s
+		}
+		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(body), nil)
 	}
 	return &docResource{
 		typ:  "catalog",
@@ -18,6 +22,7 @@ func newCatalogResource() resource.Resource {
 			{tf: "name", api: "name", required: true, replace: true, desc: "Catalog name (^[a-z0-9][a-z0-9_-]{0,63}$)."},
 			{tf: "description", api: "description", def: "", desc: "What the catalog holds."},
 			{tf: "vector", api: "vector", kind: kJSON, desc: "Item vector space (MK-40) as JSON (use jsonencode): {name, dimensions (8-1024), metric (cosine, dot or l2)}. Changing it while items hold vectors is refused (409); clear them first with DELETE /catalogs/vectors. Removing this attribute from the configuration clears the declaration and every item vector (the items stay)."},
+			{tf: "sell_score", api: "sellScore", kind: kJSON, desc: "Sell-through score (MK-38) as JSON {enabled, horizonDays} (horizonDays 7-90, default 30; use jsonencode). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
@@ -26,6 +31,10 @@ func newCatalogResource() resource.Resource {
 			// coverage is a count the API adds to the declaration: it is not config
 			if vec, ok := row["vector"].(map[string]any); ok {
 				delete(vec, "coverage")
+			}
+			// the live setting also carries status, auc and examples: they are results, not configuration
+			if m, ok := row["sellScore"].(map[string]any); ok && err == nil {
+				row["sellScore"] = map[string]any{"enabled": m["enabled"], "horizonDays": m["horizonDays"]}
 			}
 			return row, err
 		},
