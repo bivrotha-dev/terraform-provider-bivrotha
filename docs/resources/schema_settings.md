@@ -52,6 +52,12 @@ resource "bivrotha_schema_settings" "listing_view" {
 - `subject_matter` (String (JSON), Optional) Attribute path to `"item"`: the field describes a
   thing, not the person. Top-level names or dotted paths; array items are written without an index
   (`items.brand`). `event_name = "*"` is the default row for every event.
+- `interest_signal` (String, Optional) How much events of this name build interest (PF-18): `none`,
+  `weak`, `normal` (default) or `strong`. `none` keeps the event and builds no interest, session or
+  action, as for a listing created by a seller.
+- `interest_signal_by_role` (String (JSON), Optional) `context.role` to `none`, `weak`, `normal` or
+  `strong`, overriding `interest_signal` for that role. Roles `staff` and `support` build no
+  interest unless set here.
 
 ### Read-Only
 
