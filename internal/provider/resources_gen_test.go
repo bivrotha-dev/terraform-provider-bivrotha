@@ -23,7 +23,7 @@ var wantResources = []string{
 	"bivrotha_lookalike_seed", "bivrotha_member", "bivrotha_member_policy", "bivrotha_org",
 	"bivrotha_prediction",
 	"bivrotha_preference_centre", "bivrotha_preference_definition", "bivrotha_property",
-	"bivrotha_recommendation_slot", "bivrotha_schema", "bivrotha_schema_settings", "bivrotha_sdk_config",
+	"bivrotha_recommend_settings", "bivrotha_recommendation_slot", "bivrotha_schema", "bivrotha_schema_settings", "bivrotha_sdk_config",
 	"bivrotha_source", "bivrotha_transformation", "bivrotha_warehouse_connection",
 	"bivrotha_warehouse_export", "bivrotha_warehouse_model",
 }
