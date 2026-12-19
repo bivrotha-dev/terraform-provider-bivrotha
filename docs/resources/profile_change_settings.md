@@ -1,0 +1,29 @@
+---
+page_title: "bivrotha_profile_change_settings Resource - bivrotha"
+subcategory: ""
+---
+
+# bivrotha_profile_change_settings (Resource)
+
+What makes the profile change feed record a change (one per org). score_moved fires for a person's first score, then by score_move_mode: delta (the score moved by score_delta), band (the percentile band changed) or percentile (the percentile moved by score_percentile_delta points). A field left out has its default. Destroy puts every field back to its default.
+API: GET/PUT `/api/v1/profiles/changes/settings`.
+
+Import with the fixed id `profile_change_settings`.
+
+## Example Usage
+
+```terraform
+resource "bivrotha_profile_change_settings" "this" {
+  score_move_mode        = "band"
+  score_delta            = 0.1
+  score_percentile_delta = 10
+  interest_threshold     = 0.5
+}
+```
+
+## Schema
+
+- `score_move_mode` (String) delta, band or percentile.
+- `score_delta` (Number) Mode delta: the score moved by at least this much, above 0 and at most 1.
+- `score_percentile_delta` (Number) Mode percentile: points of percentile, above 0 and at most 100.
+- `interest_threshold` (Number) An interest crossing it upwards records interest_crossed, above 0 and at most 1.
