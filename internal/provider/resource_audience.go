@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -29,6 +30,8 @@ type audienceModel struct {
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
+
+var _ resource.ResourceWithModifyPlan = (*audienceResource)(nil)
 
 func (r *audienceResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_audience"
@@ -61,7 +64,7 @@ func (m *audienceModel) fill(row map[string]any) {
 	}
 }
 
-func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel) error {
+func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel, diags *diag.Diagnostics) error {
 	def, err := parseJSONObject(m.Definition)
 	if err != nil {
 		return err
@@ -75,7 +78,40 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 		return err
 	}
 	m.fill(row)
+	diags.Append(audienceWarnings(row)...)
 	return nil
+}
+
+// ModifyPlan shows at plan time the same warnings apply would (AJ-14), from POST /audiences/preview.
+// Advisory only: a preview that cannot be had (no token yet, engine down, a value still unknown)
+// leaves the plan as it is.
+func (r *audienceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || r.c == nil {
+		return
+	}
+	var m audienceModel
+	if resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...); resp.Diagnostics.HasError() || m.Definition.IsUnknown() || m.Definition.IsNull() {
+		return
+	}
+	def, err := parseJSONObject(m.Definition)
+	if err != nil {
+		return
+	}
+	body := map[string]any{"definition": def, "leaves": false}
+	if !m.Purpose.IsUnknown() && m.Purpose.ValueString() != "" {
+		body["purpose"] = m.Purpose.ValueString()
+	}
+	if !m.Usage.IsUnknown() && m.Usage.ValueString() != "" {
+		body["usage"] = m.Usage.ValueString()
+	}
+	if !m.KMin.IsUnknown() && !m.KMin.IsNull() {
+		body["kMin"] = m.KMin.ValueInt64()
+	}
+	var row map[string]any
+	if err := r.c.Do(ctx, http.MethodPost, "audiences/preview", nil, body, &row); err != nil {
+		return
+	}
+	resp.Diagnostics.Append(audienceWarnings(row)...)
 }
 
 func (r *audienceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -84,7 +120,7 @@ func (r *audienceResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if err := r.write(ctx, http.MethodPost, "audiences", &m); err != nil {
+	if err := r.write(ctx, http.MethodPost, "audiences", &m, &resp.Diagnostics); err != nil {
 		resp.Diagnostics.AddError("Create audience failed", err.Error())
 		return
 	}
@@ -118,7 +154,7 @@ func (r *audienceResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	m.ID = st.ID
-	if err := r.write(ctx, http.MethodPut, "audiences/"+st.ID.ValueString(), &m); err != nil {
+	if err := r.write(ctx, http.MethodPut, "audiences/"+st.ID.ValueString(), &m, &resp.Diagnostics); err != nil {
 		resp.Diagnostics.AddError("Update audience failed", err.Error())
 		return
 	}
