@@ -12,7 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -45,8 +46,10 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
 				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
-			"capture_bodies": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("failed"),
-				Description: "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`."},
+			"capture_bodies": schema.StringAttribute{Optional: true, Computed: true,
+				// No static default: a new destination gets the API default (`failed`), an existing one keeps what it reads back.
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
 		},
 	}
 }
