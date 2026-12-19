@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -45,10 +46,23 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 	}
 }
 
+// sameCatalogID is the catalog id to keep in state: the configured one when it is an alias of the
+// canonical id the API answered (`x` for `crm.x`, `suite.x` for `envelope.x`), so
+// Terraform does not see a different value than the one in the file; otherwise the canonical id.
+func sameCatalogID(configured types.String, canonical types.String) types.String {
+	c, id := strings.ToLower(strings.TrimSpace(configured.ValueString())), canonical.ValueString()
+	_, bare, _ := strings.Cut(id, ".")
+	if c != "" && (c == id || c == bare || (strings.HasPrefix(id, "envelope.") && c == "suite."+bare)) {
+		return configured
+	}
+	return canonical
+}
+
 func sha(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 
 func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
-	m.ID, m.CatalogID, m.Name = str(row, "id"), str(row, "catalogId"), str(row, "name")
+	m.ID, m.Name = str(row, "id"), str(row, "name")
+	m.CatalogID = sameCatalogID(m.CatalogID, str(row, "catalogId"))
 	if e, ok := row["enabled"].(bool); ok {
 		m.Enabled = types.BoolValue(e)
 	}
