@@ -24,7 +24,7 @@ resource "bivrotha_identity_rules" "this" {
 
 ### Arguments
 
-- `priority` (List of String, Required) Methods in priority order.
+- `priority` (List of String, Required) Methods in priority order: `network_handoff`, `contact_token`, `tenant_contact` (the same email or phone inside this organization; it never merges until listed), `account_id`, `external_id`, `property_id`.
 - `limits` (String, Optional) JSON object of per-method link limits. Defaults to `{}`.
 
 ### Read-Only
