@@ -18,6 +18,8 @@ func newComputedTraitResource() resource.Resource {
 			{tf: "field", api: "property", desc: "Event field aggregated (needed except for count and last_at)."},
 			{tf: "agg", api: "agg", required: true, desc: "Aggregate (count, sum, avg, min, max, last, last_at, ...)."},
 			{tf: "window_days", api: "windowDays", kind: kNumber, required: true, desc: "Window, 1-366 days."},
+			{tf: "unit", api: "unit", def: "person", desc: "What is counted: person (default) or group, the events that name a group (groupId), kept in the group's own profile."},
+			{tf: "group_kind", api: "groupKind", desc: "Kind of group; required when unit is group (^[a-z][a-z0-9_]{0,31}$)."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
