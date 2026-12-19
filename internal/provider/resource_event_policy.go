@@ -11,11 +11,11 @@ import (
 func newEventPolicyResource() resource.Resource {
 	return &docResource{
 		typ:  "event_policy",
-		desc: "Event policy of one property: schema mode, PII mode, session timeout, the unknown-event and unregistered-field rules, and per-event sampling, daily budgets, schema mode and PII mode (EV-3, EV-5, EV-13, EV-58). The edge applies it within ~30s. Destroy restores the defaults (warn, flag, no rules).",
+		desc: "Event policy of one property: schema mode, PII mode, session timeout, the unknown-event and unregistered-field rules, and per-event sampling, daily budgets, schema mode and PII mode (EV-3, EV-5, EV-13, EV-58). The edge applies it within ~30s. Destroy restores the defaults (warn, redact, no rules).",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "schema_mode", api: "schemaMode", def: "warn", desc: "off, warn, quarantine or reject."},
-			{tf: "pii_mode", api: "piiMode", def: "flag", desc: "off, flag, redact or block."},
+			{tf: "pii_mode", api: "piiMode", def: "redact", desc: "off, flag, redact or block. New properties start on redact."},
 			{tf: "session_timeout_seconds", api: "sessionTimeoutSeconds", kind: kNumber, def: float64(1800), desc: "Inactivity in seconds that ends a session (60 to 86400, EV-22)."},
 			{tf: "unknown_events", api: "unknownEvents", desc: "What to do with an event no schema covers: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},

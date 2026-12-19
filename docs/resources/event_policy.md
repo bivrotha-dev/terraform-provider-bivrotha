@@ -35,7 +35,7 @@ resource "bivrotha_event_policy" "shop" {
 
 - `property_id` (String, Required, forces replacement)
 - `schema_mode` (String, Optional) `off`, `warn` (default), `quarantine` or `reject`.
-- `pii_mode` (String, Optional) `off`, `flag` (default), `redact` or `block`.
+- `pii_mode` (String, Optional) `off`, `flag`, `redact` (default) or `block`. New properties start on `redact`.
 - `session_timeout_seconds` (Number, Optional) Inactivity in seconds that ends a session, 60 to 86400 (default 1800). See [Sessions](/docs/concepts/sessions).
 - `unknown_events` (String, Optional) What to do with an event no schema covers: `allow`, `warn`,
   `quarantine` or `reject`. Unset follows `schema_mode` (EV-58).
