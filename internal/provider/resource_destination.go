@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -24,6 +25,9 @@ type destinationModel struct {
 	Name      types.String `tfsdk:"name"`
 	Config    types.Map    `tfsdk:"config"`
 	Enabled   types.Bool   `tfsdk:"enabled"`
+	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
+	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
+	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -42,6 +46,10 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
 				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
+			"max_attempts": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(33),
+				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
+			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
+				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
 		},
 	}
 }
@@ -66,6 +74,12 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	if e, ok := row["enabled"].(bool); ok {
 		m.Enabled = types.BoolValue(e)
 	}
+	if n, ok := row["maxAttempts"].(float64); ok {
+		m.MaxAttempts = types.Int64Value(int64(n))
+	}
+	if n, ok := row["maxAgeHours"].(float64); ok {
+		m.MaxAgeHours = types.Int64Value(int64(n))
+	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
 		return
@@ -88,7 +102,14 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 func (m *destinationModel) body(ctx context.Context) map[string]any {
 	cfg := map[string]string{}
 	m.Config.ElementsAs(ctx, &cfg, false)
-	return map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	b := map[string]any{"catalogId": m.CatalogID.ValueString(), "name": m.Name.ValueString(), "config": cfg}
+	if !m.MaxAttempts.IsNull() && !m.MaxAttempts.IsUnknown() {
+		b["maxAttempts"] = m.MaxAttempts.ValueInt64()
+	}
+	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
+		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
+	}
+	return b
 }
 
 func (r *destinationResource) setEnabled(ctx context.Context, id string, on bool) (map[string]any, error) {
