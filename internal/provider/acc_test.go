@@ -53,3 +53,26 @@ resource "bivrotha_transformation" "t" {
 		},
 	})
 }
+
+// EV-30: the property's time zone round-trips, updates in place and defaults to UTC.
+func TestAccPropertyTimezone(t *testing.T) {
+	cfg := func(tz string) string {
+		attr := ""
+		if tz != "" {
+			attr = `timezone = "` + tz + `"`
+		}
+		return `resource "bivrotha_property" "p" {
+  environment = "dev"
+  ` + attr + `
+}`
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { accPreCheck(t) },
+		ProtoV6ProviderFactories: accFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg(""), Check: resource.TestCheckResourceAttr("bivrotha_property.p", "timezone", "UTC")},
+			{Config: cfg("America/Los_Angeles"), Check: resource.TestCheckResourceAttr("bivrotha_property.p", "timezone", "America/Los_Angeles")},
+			{ResourceName: "bivrotha_property.p", ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
