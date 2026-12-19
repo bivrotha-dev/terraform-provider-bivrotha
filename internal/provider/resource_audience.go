@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -57,7 +58,7 @@ func (m *audienceModel) fill(row map[string]any) {
 	}
 }
 
-func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel) error {
+func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel, diags *diag.Diagnostics) error {
 	def, err := parseJSONObject(m.Definition)
 	if err != nil {
 		return err
@@ -71,6 +72,7 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 		return err
 	}
 	m.fill(row)
+	diags.Append(audienceWarnings(row)...)
 	return nil
 }
 
@@ -80,7 +82,7 @@ func (r *audienceResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if err := r.write(ctx, http.MethodPost, "audiences", &m); err != nil {
+	if err := r.write(ctx, http.MethodPost, "audiences", &m, &resp.Diagnostics); err != nil {
 		resp.Diagnostics.AddError("Create audience failed", err.Error())
 		return
 	}
@@ -114,7 +116,7 @@ func (r *audienceResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	m.ID = st.ID
-	if err := r.write(ctx, http.MethodPut, "audiences/"+st.ID.ValueString(), &m); err != nil {
+	if err := r.write(ctx, http.MethodPut, "audiences/"+st.ID.ValueString(), &m, &resp.Diagnostics); err != nil {
 		resp.Diagnostics.AddError("Update audience failed", err.Error())
 		return
 	}
