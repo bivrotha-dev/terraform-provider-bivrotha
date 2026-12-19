@@ -38,6 +38,10 @@ resource "bivrotha_property" "web" {
   Billing months and quotas stay UTC.
 - `trusted_proxies` (List of String, Optional, updates in place) Egress IPs or CIDRs of your own
   first-party proxy (up to 20); the edge reads the visitor's address from its `X-Forwarded-For`.
+- `guest_retention_days` (Number, Optional, updates in place) Days an anonymous (guest) profile of the
+  property is kept after its last event, 1 to 395. Above 30 only while the visitor's consent receipt is
+  live; it cannot exceed the organization's event retention. Left out, the organization default (30)
+  applies; removing it clears the setting.
 
 ### Read-Only
 
