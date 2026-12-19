@@ -25,7 +25,7 @@ resource "bivrotha_identity_rules" "this" {
 ### Arguments
 
 - `priority` (List of String, Required) Methods in priority order.
-- `limits` (String, Optional) JSON object of per-method link limits. Defaults to `{}`.
+- `limits` (String, Optional) JSON object of per-method link limits (`property_id`, `account_id`, `contact_token`, ...) and `accounts_per_property_id`, the most distinct accounts one anonymous id may be linked to: a further account is a conflict, not a link. Defaults to `{}`.
 
 ### Read-Only
 
