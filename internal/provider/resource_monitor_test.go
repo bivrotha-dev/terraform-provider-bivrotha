@@ -34,3 +34,28 @@ func TestMonitorBodyClearsRemovedFields(t *testing.T) {
 		}
 	}
 }
+
+func TestMonitorBodyMetric(t *testing.T) {
+	c := &Client{Org: "o1"}
+	params := map[string]any{"slot": "home", "threshold": 0.5}
+	rec := monitorBody(c, vals{"name": "n", "metric": "rec_fallback_share", "params": params, "rule": "both", "factor": 2.0, "event": "x", "keyId": "k1", "silentMinutes": 15.0}, nil)
+	if rec["metric"] != "rec_fallback_share" || !reflect.DeepEqual(rec["params"], params) || !reflect.DeepEqual(rec["target"], vals{"type": "key", "keyId": "k1"}) || rec["silentMinutes"] != 15.0 {
+		t.Fatalf("metric monitor: %v", rec)
+	}
+	for _, k := range []string{"rule", "factor", "windowMinutes", "minBaseline", "propertyId"} {
+		if _, ok := rec[k]; ok {
+			t.Fatalf("a metric monitor sends no %s: %v", k, rec)
+		}
+	}
+	ev := monitorBody(c, vals{"name": "n", "metric": "event_volume", "event": "signup", "rule": "both"}, nil)
+	if _, ok := ev["metric"]; ok || ev["rule"] != "both" {
+		t.Fatalf("an event monitor created without metric keeps the old shape: %v", ev)
+	}
+	if _, ok := ev["params"]; ok {
+		t.Fatalf("an event monitor sends no params: %v", ev)
+	}
+	up := monitorBody(c, vals{"name": "n", "event": "signup", "paused": true}, vals{"id": "m"})
+	if up["paused"] != true {
+		t.Fatalf("paused goes on update: %v", up)
+	}
+}
