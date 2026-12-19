@@ -25,7 +25,7 @@ resource "bivrotha_member" "reviewer" {
 ### Arguments
 
 - `email` (String, Required, forces replacement)
-- `role` (String, Required) `owner`, `admin`, `analyst`, `developer`, `approver` or `viewer`.
+- `role` (String, Required) `owner`, `admin`, `analyst`, `developer`, `approver`, `viewer` or `billing`.
 - `property_id` (String, Optional, forces replacement)
 - `environment` (String, Optional) `dev`, `staging` or `prod`.
 
