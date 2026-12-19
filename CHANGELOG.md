@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resource `bivrotha_milestones` (GET/PUT `/api/v1/milestones`; import by the fixed id `milestones`): the org's first-time events in stage order, with the stage aspect.
 - Resource `bivrotha_org` (PATCH `/api/v1/orgs/{id}`): the org's notice contacts by category (`technical_contacts`, `billing_contacts`, `security_contacts`, `privacy_contacts`; up to 10 emails each). A category left out is empty and goes to the org owners; destroy leaves the org as it is.
 - Resource `bivrotha_property_origins` (GET/PUT `/api/v1/properties/{id}/origins`; import by property id): the extension, desktop-webview and `native` origins a property accepts besides its websites.
 
