@@ -10,8 +10,9 @@ description: |-
 Spellings of one interest value folded onto a canonical value for a kind (`brand`, `category`, `size` or an
 item attribute name), so "Nike SB" and "NIKE inc." build one `private/brand/nike` interest. Write values in
 their normalised form (lower-case, no punctuation, single spaces): the API normalises them, and a different
-spelling in the configuration shows as a change. Aliases do not chain, and a value cannot be both a canonical
-value and an alias (422 `alias_cycle`). Up to 20,000 aliases per org.
+spelling in the configuration shows as a change. Aliases do not chain: a spelling that is already a canonical
+value is re-pointed with its aliases, and a canonical value that is itself an alias stands for what it points at (422 `alias_cycle`
+only when a value would point at itself). Up to 20,000 aliases per org.
 
 New events use an alias at once. Profiles stored earlier follow after `bivrotha interests aliases apply`
 (POST `/api/v1/interests/aliases/apply`). Destroy stops folding every spelling of the resource.
