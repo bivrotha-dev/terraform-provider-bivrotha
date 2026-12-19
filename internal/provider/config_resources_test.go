@@ -48,12 +48,12 @@ func (f *cfgAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			out = append(out, x)
 		}
 		reply(out)
-	case p == "flags" && r.Method == http.MethodPut:
-		f.flags[b["key"].(string)] = b
+	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodPut:
+		f.flags[strings.TrimPrefix(p, "flags/")] = b
 		reply(b)
-	case p == "flags" && r.Method == http.MethodDelete:
-		delete(f.flags, r.URL.Query().Get("key"))
-		reply(map[string]any{"key": r.URL.Query().Get("key")})
+	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodDelete:
+		delete(f.flags, strings.TrimPrefix(p, "flags/"))
+		reply(map[string]any{"key": strings.TrimPrefix(p, "flags/")})
 	case p == "journeys" && r.Method == http.MethodGet:
 		reply(f.journeys)
 	case p == "journeys" && r.Method == http.MethodPost:
@@ -145,10 +145,10 @@ func TestFlagResource(t *testing.T) {
 	st := docCreate(t, d, map[string]any{"property_id": "p1", "key": "checkout", "enabled": true,
 		"default_variant": "off", "variants": `[{"key":"on","weight":1}]`, "rollout_pct": 100.0})
 	a := attrs(t, st)
-	if a["id"] != "p1/checkout" || f.flags["checkout"]["rollout_pct"] != 100.0 || f.headers[0] != "prod" {
+	if a["id"] != "p1/checkout" || f.flags["checkout"]["rolloutPct"] != 100.0 || f.headers[0] != "prod" {
 		t.Fatalf("create: %v %v %v", a, f.flags, f.headers)
 	}
-	if f.flags["checkout"]["purpose"] != "personalization" || f.flags["checkout"]["bucket_by"] != "subject" {
+	if f.flags["checkout"]["purpose"] != "personalization" || f.flags["checkout"]["bucketBy"] != "subject" {
 		t.Fatalf("purpose and bucket_by default on write: %v", f.flags["checkout"])
 	}
 	// Drift: someone disables it in the dashboard; read reflects it, variants JSON keeps its text.
