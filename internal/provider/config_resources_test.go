@@ -148,6 +148,9 @@ func TestFlagResource(t *testing.T) {
 	if a["id"] != "p1/checkout" || f.flags["checkout"]["rollout_pct"] != 100.0 || f.headers[0] != "prod" {
 		t.Fatalf("create: %v %v %v", a, f.flags, f.headers)
 	}
+	if f.flags["checkout"]["purpose"] != "personalization" || f.flags["checkout"]["bucket_by"] != "subject" {
+		t.Fatalf("purpose and bucket_by default on write: %v", f.flags["checkout"])
+	}
 	// Drift: someone disables it in the dashboard; read reflects it, variants JSON keeps its text.
 	f.flags["checkout"]["enabled"] = false
 	st, ok := docRead(t, d, st)
