@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -371,19 +372,34 @@ func TestSchema(t *testing.T) {
 	}
 }
 
+func strSet(xs ...string) types.Set {
+	vs := make([]attr.Value, len(xs))
+	for i, x := range xs {
+		vs[i] = types.StringValue(x)
+	}
+	return types.SetValueMust(types.StringType, vs)
+}
+
 func TestTransformation(t *testing.T) {
 	_, c := newFake(t)
 	h := newCRUD(t, c, newTransformationResource().(resource.ResourceWithImportState))
 	st := h.create(transformationModel{ID: types.StringUnknown(), Name: s("strip"), EventName: s("*"), Kind: s("dsl"),
-		Spec: s(`{"ops":[]}`), Source: s(""), Version: types.Int64Unknown()})
+		Spec: s(`{"ops":[]}`), Source: s(""), PropertyIDs: strSet(), Sources: strSet("shop-web"), Connectors: strSet(),
+		Order: types.Int64Value(10), Version: types.Int64Unknown()})
 	st, _ = h.read(st)
 	m := get[transformationModel](t, st)
 	if m.ID.ValueString() != "strip" || m.Version.ValueInt64() != 1 {
 		t.Fatalf("read: %+v", m)
 	}
+	// scope and order round-trip through the API
+	if m.Order.ValueInt64() != 10 || len(m.Sources.Elements()) != 1 || len(m.PropertyIDs.Elements()) != 0 {
+		t.Fatalf("scope and order not read back: %+v", m)
+	}
 	m.Kind, m.Source, m.Version = s("js"), s("export default e => e"), types.Int64Unknown()
+	m.Sources, m.Connectors = strSet(), strSet("billing")
 	st = h.update(st, m)
-	if got := get[transformationModel](t, st); got.Version.ValueInt64() != 2 || got.Kind.ValueString() != "js" {
+	if got := get[transformationModel](t, st); got.Version.ValueInt64() != 2 || got.Kind.ValueString() != "js" ||
+		len(got.Sources.Elements()) != 0 || len(got.Connectors.Elements()) != 1 || got.Order.ValueInt64() != 10 {
 		t.Fatalf("update: %+v", got)
 	}
 	h.del(st)
