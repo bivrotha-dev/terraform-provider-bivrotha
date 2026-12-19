@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -37,6 +38,9 @@ type destinationModel struct {
 	CaptureBodies types.String `tfsdk:"capture_bodies"`
 	// DashboardURL (OP-33): where the destination is in the dashboard.
 	DashboardURL types.String `tfsdk:"dashboard_url"`
+	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
+	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
+	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -66,6 +70,10 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				// No static default: a new destination gets the API default (`failed`), an existing one keeps what it reads back.
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
+			"max_attempts": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(33),
+				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
+			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
+				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
 		},
 	}
 }
@@ -94,6 +102,12 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	m.fillScope(ctx, row)
 	if c, ok := row["captureBodies"].(string); ok {
 		m.CaptureBodies = types.StringValue(c)
+	}
+	if n, ok := row["maxAttempts"].(float64); ok {
+		m.MaxAttempts = types.Int64Value(int64(n))
+	}
+	if n, ok := row["maxAgeHours"].(float64); ok {
+		m.MaxAgeHours = types.Int64Value(int64(n))
 	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
@@ -135,6 +149,12 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.CaptureBodies.IsNull() && !m.CaptureBodies.IsUnknown() {
 		b["captureBodies"] = m.CaptureBodies.ValueString()
+	}
+	if !m.MaxAttempts.IsNull() && !m.MaxAttempts.IsUnknown() {
+		b["maxAttempts"] = m.MaxAttempts.ValueInt64()
+	}
+	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
+		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
 	}
 	return b, nil
 }

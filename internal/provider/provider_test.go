@@ -302,7 +302,7 @@ func TestDestination(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg, Enabled: types.BoolValue(false)})
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg, Enabled: types.BoolValue(false)})
 	m := get[destinationModel](t, st)
 	if f.calls[len(f.calls)-1] != "PATCH destinations/"+m.ID.ValueString() {
 		t.Fatalf("enabled=false not applied: %v", f.calls)
@@ -326,6 +326,30 @@ func TestDestination(t *testing.T) {
 	h.del(st)
 	if _, ok := h.read(st); ok {
 		t.Fatal("not deleted")
+	}
+}
+
+// max_attempts and max_age_hours are sent on create and replace and read back (IN-1).
+func TestDestinationRetryLimits(t *testing.T) {
+	f, c := newFake(t)
+	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
+	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), MaxAttempts: types.Int64Value(3), MaxAgeHours: types.Int64Value(1)})
+	m := get[destinationModel](t, st)
+	row := f.data["destinations"][m.ID.ValueString()]
+	if row["maxAttempts"] != float64(3) || row["maxAgeHours"] != float64(1) {
+		t.Fatalf("not sent on create: %v", row)
+	}
+	m.MaxAttempts = types.Int64Value(10)
+	st = h.update(st, m)
+	if row := f.data["destinations"][m.ID.ValueString()]; row["maxAttempts"] != float64(10) {
+		t.Fatalf("not sent on update: %v", row)
+	}
+	f.data["destinations"][m.ID.ValueString()]["maxAgeHours"] = float64(72) // changed out of band
+	st, _ = h.read(st)
+	if got := get[destinationModel](t, st); got.MaxAgeHours.ValueInt64() != 72 {
+		t.Fatalf("read drift: %+v", got)
 	}
 }
 
