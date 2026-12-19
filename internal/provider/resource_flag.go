@@ -19,6 +19,11 @@ func newFlagResource() resource.Resource {
 			{tf: "variants", api: "variants", kind: kJSON, def: "[]", desc: "JSON list of {key, weight} (use jsonencode)."},
 			{tf: "audience", api: "audience", desc: "Audience id the flag targets (null = everyone)."},
 			{tf: "rollout_pct", api: "rollout_pct", kind: kNumber, def: 100.0, desc: "Percent of the audience in the rollout."},
+			{tf: "purpose", api: "purpose", def: "personalization",
+				desc: "personalization (default) or necessary: an operational flag (kill switch, staged rollout) " +
+					"served without personalization consent. A necessary flag cannot target by audience or prediction score."},
+			{tf: "bucket_by", api: "bucket_by", def: "subject",
+				desc: "What the bucket is hashed on: subject (default), first_seen_id (the variant survives signup) or group:<kind>."},
 			{tf: "guardrails", api: "guardrails", kind: kJSON, def: "[]",
 				desc: "JSON list of {event, max_drop_pct}: rollout guardrails compared before/after " +
 					"the rollout; a breach kills the flag."},
@@ -33,9 +38,16 @@ func newFlagResource() resource.Resource {
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
 			body := vals{"key": v["key"], "enabled": v["enabled"], "default_variant": v["default_variant"],
 				"variants": v["variants"], "audience": v["audience"], "rollout_pct": v["rollout_pct"],
+				"purpose": v["purpose"], "bucket_by": v["bucket_by"],
 				"guardrails": v["guardrails"], "guardrail_baseline_days": v["guardrail_baseline_days"]}
 			if body["variants"] == nil {
 				body["variants"] = []any{}
+			}
+			if body["purpose"] == nil {
+				body["purpose"] = "personalization"
+			}
+			if body["bucket_by"] == nil {
+				body["bucket_by"] = "subject"
 			}
 			if body["guardrails"] == nil {
 				body["guardrails"] = []any{}
