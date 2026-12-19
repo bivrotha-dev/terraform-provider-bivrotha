@@ -114,6 +114,48 @@ func TestSchemaSettingsRowPicksTheEvent(t *testing.T) {
 	}
 }
 
+// EV-57: a property's row is told apart from the org's, and the id says which.
+func TestSchemaSettingsRowsPerProperty(t *testing.T) {
+	const p = "0190a0a0-0000-7000-8000-000000000001"
+	rows := []map[string]any{
+		{"eventName": "purchase", "propertyId": nil, "compatibility": "minor", "sensitive": map[string]any{}},
+		{"eventName": "purchase", "propertyId": p, "compatibility": "none", "sensitive": map[string]any{}},
+	}
+	if got := schemaSettingsRowFor(rows, "purchase", p); got["compatibility"] != "none" || got["propertyId"] != p {
+		t.Fatalf("property row: %v", got)
+	}
+	if got := schemaSettingsRowFor(rows, "purchase", ""); got["compatibility"] != "minor" || got["propertyId"] != nil {
+		t.Fatalf("org row: %v", got)
+	}
+	// the API answers a property's read with the org's row when it saved none: not this resource's
+	if schemaSettingsRowFor(rows[:1], "purchase", p) != nil {
+		t.Fatal("an event the property never saved has no state of its own")
+	}
+	if scopedID("", "purchase") != "purchase" || scopedID(p, "purchase") != p+"/purchase" {
+		t.Fatal("scopedID")
+	}
+	if pp, n := splitScopedID(p + "/purchase"); pp != p || n != "purchase" {
+		t.Fatalf("split: %q %q", pp, n)
+	}
+	if pp, n := splitScopedID("purchase"); pp != "" || n != "purchase" {
+		t.Fatalf("split org: %q %q", pp, n)
+	}
+}
+
+// EV-58: the unknown-event and unregistered-field rules are optional (unset follows schema_mode).
+func TestEventPolicyHasClassRules(t *testing.T) {
+	r := newEventPolicyResource().(*docResource)
+	seen := map[string]bool{}
+	for _, f := range r.fields {
+		seen[f.tf] = f.def == nil && !f.required
+	}
+	for _, k := range []string{"unknown_events", "unregistered_fields"} {
+		if !seen[k] {
+			t.Errorf("%s must be an optional field without a default", k)
+		}
+	}
+}
+
 // RC-45: only the catalog forces a new feed; every other setting is a PATCH that keeps the id and the hook token.
 func TestCatalogFeedChangesUpdateInPlace(t *testing.T) {
 	r := newCatalogFeedResource().(*docResource)

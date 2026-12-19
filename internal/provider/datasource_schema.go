@@ -33,7 +33,7 @@ func (d *schemaDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	row, err := getSchema(ctx, d.c, m.EventName.ValueString())
+	row, err := getSchema(ctx, d.c, m.EventName.ValueString(), "")
 	if err == nil && row == nil {
 		resp.Diagnostics.AddError("Schema not found", m.EventName.ValueString())
 		return

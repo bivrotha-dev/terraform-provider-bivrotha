@@ -29,12 +29,15 @@ resource "bivrotha_schema" "order_placed" {
 ### Arguments
 
 - `event_name` (String, Required, forces replacement) Snake/dot case event name.
+- `property_id` (String, Optional, forces replacement) The property this schema is for (EV-57).
+  Unset: org-wide. A property's own schema of an event replaces the org's for that property and has
+  its own versions; destroying it removes only its own.
 - `json_schema` (String, Required) JSON Schema object, use `jsonencode`.
 - `default_sharing` (String, Optional) `private` (default) or `network`.
 
 ### Read-Only
 
-- `id` (String) Same as `event_name`.
+- `id` (String) Same as `event_name`, or `<property_id>/<event_name>` for a property's schema.
 - `version` (Number) Latest version.
 - `status` (String)
 
@@ -44,4 +47,5 @@ Import by the event name:
 
 ```shell
 terraform import bivrotha_schema.example <event_name>
+terraform import bivrotha_schema.on_shop <property_id>/<event_name>
 ```
