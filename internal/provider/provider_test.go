@@ -276,9 +276,20 @@ func TestSource(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newSourceResource().(resource.ResourceWithImportState))
 	tags, _ := types.SetValueFrom(context.Background(), types.StringType, []string{"web"})
+	events, _ := types.SetValueFrom(context.Background(), types.StringType, []string{"invoice_paid", "refund_*"})
 	st := h.create(sourceModel{ID: types.StringUnknown(), Name: s("site"), PropertyID: types.StringNull(), Tags: tags,
-		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown()})
+		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(),
+		Paused: types.BoolValue(true), AllowedEvents: events, SchemaMode: s("reject"), RatePerSecond: types.Int64Value(25),
+		TestMode: types.BoolValue(false), SkewCorrection: types.BoolValue(false)})
 	m := get[sourceModel](t, st)
+	// EV-71: POST takes no controls, so the provider sends them with a PUT after the create
+	if f.calls[0] != "POST sources" || f.calls[1] != "PUT sources/"+m.ID.ValueString() {
+		t.Fatalf("calls %v", f.calls)
+	}
+	if !m.Paused.ValueBool() || len(m.AllowedEvents.Elements()) != 2 || m.SchemaMode.ValueString() != "reject" ||
+		m.RatePerSecond.ValueInt64() != 25 || !m.DailyBudget.IsNull() || m.SkewCorrection.ValueBool() {
+		t.Fatalf("controls not stored: %+v", m)
+	}
 	if !strings.HasPrefix(m.WriteKey.ValueString(), "secret_") {
 		t.Fatalf("write key not captured: %+v", m)
 	}
@@ -288,8 +299,12 @@ func TestSource(t *testing.T) {
 	}
 	m.PropertyID = s("00000000-0000-0000-0000-0000000000ff")
 	m.Tags, _ = types.SetValueFrom(context.Background(), types.StringType, []string{"web", "prod"})
+	m.Paused, m.SchemaMode, m.RatePerSecond = types.BoolValue(false), types.StringNull(), types.Int64Null()
+	m.Name = s("site-renamed")
 	st = h.update(st, m)
-	if got := get[sourceModel](t, st); got.PropertyID != m.PropertyID || len(got.Tags.Elements()) != 2 || got.WriteKey != m.WriteKey {
+	if got := get[sourceModel](t, st); got.PropertyID != m.PropertyID || len(got.Tags.Elements()) != 2 || got.WriteKey != m.WriteKey ||
+		got.Paused.ValueBool() || !got.SchemaMode.IsNull() || !got.RatePerSecond.IsNull() || got.Name.ValueString() != "site-renamed" ||
+		got.ID != m.ID {
 		t.Fatalf("update: %+v", got)
 	}
 	h.del(st)
