@@ -17,6 +17,8 @@ func newMemberResource() resource.Resource {
 			{tf: "role", api: "role", required: true, desc: "owner, admin, analyst, developer, approver or viewer."},
 			{tf: "property_id", api: "propertyId", replace: true, desc: "Limit the grant to one property."},
 			{tf: "environment", api: "environment", desc: "Limit the grant to dev, staging or prod properties."},
+			{tf: "purposes", api: "purposes", kind: kStrings, desc: "Limit the grant to these purposes (for example analytics); it then reaches only resources that declare a purpose."},
+			{tf: "collaboration_id", api: "collaborationId", desc: "Limit the grant to one data collaboration."},
 		},
 		id: func(v vals) string {
 			p := sv(v, "propertyId")
@@ -46,7 +48,7 @@ func newMemberResource() resource.Resource {
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
 			body := vals{"orgId": c.Org, "email": v["email"], "role": v["role"]}
-			for _, k := range []string{"propertyId", "environment"} {
+			for _, k := range []string{"propertyId", "environment", "purposes", "collaborationId"} {
 				if v[k] != nil {
 					body[k] = v[k]
 				}
