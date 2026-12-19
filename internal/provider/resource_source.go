@@ -10,7 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// A source is a write key: POST/GET /sources, PUT/DELETE /sources/{id} (delete revokes the key).
+// A source is something that sends events: a backend with a write key (kind server) or one shipped
+// client with a public key of its own (kind public). POST/GET /sources, PUT/DELETE /sources/{id}
+// (delete revokes its keys).
 type sourceResource struct{ base }
 
 type sourceModel struct {
@@ -20,6 +22,10 @@ type sourceModel struct {
 	Tags       types.Set    `tfsdk:"tags"`
 	Prefix     types.String `tfsdk:"prefix"`
 	WriteKey   types.String `tfsdk:"write_key"`
+	Kind       types.String `tfsdk:"kind"`
+	Origins    types.Set    `tfsdk:"allowed_origins"`
+	AppIDs     types.Set    `tfsdk:"app_ids"`
+	PublicKey  types.String `tfsdk:"public_key"`
 }
 
 func newSourceResource() resource.Resource { return &sourceResource{} }
@@ -31,10 +37,19 @@ func (r *sourceResource) Metadata(_ context.Context, req resource.MetadataReques
 func (r *sourceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	wk := computedStr("The write key secret. Returned only at creation, so it is empty after import.")
 	wk.Sensitive = true
+	kind := computedStr("server (default): a backend with a write key. public: one shipped client with a public key of its own; needs property_id. Immutable.")
+	kind.Optional = true
+	kind.PlanModifiers = append(kind.PlanModifiers, replaceStr()...)
 	resp.Schema = schema.Schema{
-		Description: "An event source (a write key). Destroy revokes the key.",
+		Description: "An event source: a backend with a write key, or one shipped client with a public key of its own. Destroy revokes its keys.",
 		Attributes: map[string]schema.Attribute{
-			"id":          computedStr("Key id."),
+			"id":   computedStr("Source id."),
+			"kind": kind,
+			"allowed_origins": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Public sources: domains or whole origins the key may be used from. Empty: the property's domains."},
+			"app_ids": schema.SetAttribute{Optional: true, ElementType: types.StringType,
+				Description: "Public sources: bundle ids, package names or extension ids accepted in X-Bivrotha-App."},
+			"public_key":  computedStr("Public sources: the key the client ships with."),
 			"name":        schema.StringAttribute{Required: true, Description: "Source name (immutable).", PlanModifiers: replaceStr()},
 			"property_id": schema.StringAttribute{Optional: true, Description: "Property the key is bound to."},
 			"tags":        schema.SetAttribute{Optional: true, ElementType: types.StringType, Description: "Tags."},
@@ -46,8 +61,11 @@ func (r *sourceResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 
 func (m *sourceModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.Name, m.PropertyID, m.Prefix = str(row, "id"), str(row, "name"), str(row, "propertyId"), str(row, "prefix")
-	if t := stringList(row, "tags"); len(t) > 0 || !m.Tags.IsNull() {
-		m.Tags, _ = types.SetValueFrom(ctx, types.StringType, t)
+	m.Kind, m.PublicKey = str(row, "kind"), str(row, "publicKey")
+	for k, set := range map[string]*types.Set{"tags": &m.Tags, "allowedOrigins": &m.Origins, "appIds": &m.AppIDs} {
+		if t := stringList(row, k); len(t) > 0 || !set.IsNull() {
+			*set, _ = types.SetValueFrom(ctx, types.StringType, t)
+		}
 	}
 	if m.WriteKey.IsUnknown() {
 		m.WriteKey = types.StringNull()
@@ -63,6 +81,17 @@ func (m *sourceModel) body(ctx context.Context) map[string]any {
 	b := map[string]any{"name": m.Name.ValueString(), "tags": tags, "propertyId": nil}
 	if v := optStr(m.PropertyID); v != nil {
 		b["propertyId"] = *v
+	}
+	if v := optStr(m.Kind); v != nil {
+		b["kind"] = *v
+	}
+	// only when set: the API takes these two for public sources alone
+	for k, set := range map[string]types.Set{"allowedOrigins": m.Origins, "appIds": m.AppIDs} {
+		if !set.IsNull() && !set.IsUnknown() {
+			xs := []string{}
+			set.ElementsAs(ctx, &xs, false)
+			b[k] = xs
+		}
 	}
 	return b
 }
