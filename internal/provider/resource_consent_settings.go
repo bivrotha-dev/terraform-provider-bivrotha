@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -49,6 +50,7 @@ func newConsentSettingsResource() resource.Resource {
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "regions", api: "regions", kind: kJSON, required: true, desc: "JSON list of {region, mode (opt_in|opt_out), defaultPurposes, honorGpc, honorDnt, verifyConsentRef}; give every field so it reads back equal."},
 			{tf: "cmp_withdrawal", api: "cmpWithdrawal", def: "revoke", desc: "What a full withdrawal relayed by the consent platform does: revoke (default; withdraws consent and what was derived from it) or erase (also tombstones the person and deletes the raw events). A change that denies only some purposes never erases."},
+			{tf: "version", api: "version", computed: true, desc: "The version of the property's region policies after the last change (CS-9): GET /consent/settings/versions lists them, and POST /consent/settings/versions/{n}/activate restores one."},
 			{tf: "on_revoke", api: "onRevoke", def: "keep", desc: "What a revoke that does not erase does to the raw events already stored: keep (default; until retention), strip_purpose (remove the revoked purposes from each event) or delete_if_no_purpose_left (also delete, permanently, events left with no purpose)."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
@@ -58,6 +60,7 @@ func newConsentSettingsResource() resource.Resource {
 				Regions       []any  `json:"regions"`
 				CMPWithdrawal string `json:"cmpWithdrawal"`
 				OnRevoke      string `json:"onRevoke"`
+				Version       int    `json:"version"`
 			}
 			pid := sv(v, "propertyId")
 			if err := c.Do(ctx, http.MethodGet, "consent/settings", q("propertyId", pid), nil, &r); err != nil {
@@ -74,7 +77,7 @@ func newConsentSettingsResource() resource.Resource {
 			}
 			return vals{
 				"propertyId": pid, "regions": regions,
-				"cmpWithdrawal": withdrawal, "onRevoke": onRevoke,
+				"cmpWithdrawal": withdrawal, "onRevoke": onRevoke, "version": strconv.Itoa(r.Version),
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
