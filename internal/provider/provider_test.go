@@ -6,10 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -392,4 +395,44 @@ func TestClientErrors(t *testing.T) {
 	if _, err := c.list(context.Background(), "audiences"); err == nil || !strings.Contains(err.Error(), "401") {
 		t.Fatalf("want 401, got %v", err)
 	}
+}
+
+// The coverage tables in the docs (tools/docs-facts/terraform-coverage.mjs) list the pages under
+// docs/, so every registered type needs its page and every page a registered type.
+func TestEveryRegisteredTypeHasADocsPage(t *testing.T) {
+	ctx := context.Background()
+	p := &bivrothaProvider{}
+	check := func(dir string, names []string) {
+		t.Helper()
+		want := map[string]bool{}
+		for _, n := range names {
+			page := strings.TrimPrefix(n, "bivrotha_") + ".md"
+			want[page] = true
+			if _, err := os.Stat(filepath.Join("..", "..", "docs", dir, page)); err != nil {
+				t.Errorf("%s has no page docs/%s/%s", n, dir, page)
+			}
+		}
+		pages, err := os.ReadDir(filepath.Join("..", "..", "docs", dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range pages {
+			if !want[e.Name()] {
+				t.Errorf("docs/%s/%s documents a type the provider does not register", dir, e.Name())
+			}
+		}
+	}
+	var res, ds []string
+	for _, f := range p.Resources(ctx) {
+		var m resource.MetadataResponse
+		f().Metadata(ctx, resource.MetadataRequest{ProviderTypeName: "bivrotha"}, &m)
+		res = append(res, m.TypeName)
+	}
+	for _, f := range p.DataSources(ctx) {
+		var m datasource.MetadataResponse
+		f().Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: "bivrotha"}, &m)
+		ds = append(ds, m.TypeName)
+	}
+	check("resources", res)
+	check("data-sources", ds)
 }
