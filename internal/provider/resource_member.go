@@ -14,7 +14,7 @@ func newMemberResource() resource.Resource {
 		deleteNote: "The management API has no member removal route yet; the grant was left in place. Remove it in the dashboard.",
 		fields: []field{
 			{tf: "email", api: "email", required: true, replace: true, desc: "User email."},
-			{tf: "role", api: "role", required: true, desc: "owner, admin, analyst, developer, approver or viewer."},
+			{tf: "role", api: "role", required: true, desc: "owner, admin, analyst, developer, approver, viewer or billing."},
 			{tf: "property_id", api: "propertyId", replace: true, desc: "Limit the grant to one property."},
 			{tf: "environment", api: "environment", desc: "Limit the grant to dev, staging or prod properties."},
 		},
