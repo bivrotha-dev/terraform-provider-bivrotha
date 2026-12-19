@@ -28,6 +28,10 @@ resource "bivrotha_property" "web" {
 - `niche_node` (String, Optional, forces replacement) Taxonomy node id (`GET /api/v1/network/taxonomy`), e.g. `commerce.fashion`.
 - `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
 - `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
+- `test_mode` (Boolean, Optional, updates in place) `false` by default. When `true`, every call to the
+  property, its public key included, is a test call: the edge validates and answers as usual but keeps
+  test events out of profiles, audiences, destinations, billing and the network. See
+  [Test mode and sandboxes](https://bivrotha.com/docs/guides/test-mode).
 - `trusted_proxies` (List of String, Optional, updates in place) Egress IPs or CIDRs of your own
   first-party proxy (up to 20); the edge reads the visitor's address from its `X-Forwarded-For`.
 

@@ -24,7 +24,9 @@ func (d *propertyDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{Required: true}, "org_id": c, "niche_node": c, "sharing_mode": c,
 			"environment": c, "public_key": c, "created_at": c,
-			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType},
+			"domains":         schema.ListAttribute{Computed: true, ElementType: types.StringType},
+			"trusted_proxies": schema.ListAttribute{Computed: true, ElementType: types.StringType},
+			"test_mode":       schema.BoolAttribute{Computed: true, Description: "Test mode: every call to the property is a test call. See /docs/guides/test-mode."},
 		},
 	}
 }

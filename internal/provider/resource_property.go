@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -28,6 +29,8 @@ type propertyModel struct {
 	CreatedAt   types.String `tfsdk:"created_at"`
 	// TrustedProxies (ID-8): egress IPs/CIDRs of the customer's own first-party proxy.
 	TrustedProxies types.List `tfsdk:"trusted_proxies"`
+	// TestMode (EDGE-5, DX-7): every call to the property, its public key included, is a test call.
+	TestMode types.Bool `tfsdk:"test_mode"`
 }
 
 func newPropertyResource() resource.Resource { return &propertyResource{} }
@@ -47,7 +50,7 @@ func replaceStr() []planmodifier.String {
 
 func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A property (site or app). niche_node, sharing_mode and environment update in place. Destroy fails while unrevoked API keys still point at the property.",
+		Description: "A property (site or app). niche_node, sharing_mode, environment and test_mode update in place. Destroy fails while unrevoked API keys still point at the property.",
 		Attributes: map[string]schema.Attribute{
 			"id":           computedStr("Property id."),
 			"org_id":       computedStr("Owning organization (the provider's org)."),
@@ -58,6 +61,10 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
 			"created_at": computedStr("Creation time."),
+			"test_mode": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				Description: "Test mode: every call to this property, its public key included, is a test call. The edge " +
+					"validates and answers as usual but keeps test events out of profiles, audiences, destinations, " +
+					"billing and the network. See /docs/guides/test-mode."},
 			"trusted_proxies": schema.ListAttribute{Optional: true, Computed: true,
 				ElementType: types.StringType,
 				Description: "Egress IPs or CIDRs of your own first-party proxy (up to 20); the edge " +
@@ -72,6 +79,8 @@ func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.NicheNode, m.SharingMode, m.Environment = str(row, "nicheNode"), str(row, "sharingMode"), str(row, "environment")
 	m.Domains, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "domains"))
 	m.TrustedProxies, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "trustedProxies"))
+	test, _ := row["testMode"].(bool)
+	m.TestMode = types.BoolValue(test)
 }
 
 // proxies adds trusted_proxies to a write body when the plan sets it.
@@ -95,6 +104,7 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 		body["nicheNode"] = *v
 	}
 	m.proxies(ctx, body)
+	body["testMode"] = m.TestMode.ValueBool()
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPost, "properties", nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Create property failed", err.Error())
@@ -136,6 +146,7 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 		body["nicheNode"] = *v
 	}
 	m.proxies(ctx, body)
+	body["testMode"] = m.TestMode.ValueBool()
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPut, "properties/"+st.ID.ValueString(), nil, body, &row); err != nil {
 		resp.Diagnostics.AddError("Update property failed", err.Error())
