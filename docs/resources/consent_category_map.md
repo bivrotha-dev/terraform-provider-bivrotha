@@ -2,12 +2,12 @@
 page_title: "bivrotha_consent_category_map Resource - bivrotha"
 subcategory: ""
 description: |-
-  The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
+  The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. `bivrotha_consent_settings` carries regions only and does not carry the map; this resource does. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 ---
 
 # bivrotha_consent_category_map (Resource)
 
-The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
+The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. `bivrotha_consent_settings` carries regions only and does not carry the map; this resource does. Sensitive under an approval policy: set the provider's `approval_id` to an approved request (or use `bivrotha apply`).
 
 API: GET/PUT `/api/v1/consent/settings` (`categoryMap`).
 

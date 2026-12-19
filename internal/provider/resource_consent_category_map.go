@@ -25,7 +25,7 @@ func newConsentCategoryMapResource() resource.Resource {
 	}
 	return &docResource{
 		typ:  "consent_category_map",
-		desc: "The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. Sensitive under an approval policy: prefer `bivrotha apply`, or set the provider's approval_id.",
+		desc: "The category map of one property (CS-25): a consent platform's own category names to the purposes or consent scopes they stand for. Destroy removes it. `bivrotha_consent_settings` carries regions only and does not carry the map; this resource does. Sensitive under an approval policy: prefer `bivrotha apply`, or set the provider's approval_id.",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "category_map", api: "categoryMap", kind: kJSON, required: true, desc: "JSON object: category name to a list of purposes or consent scopes ([] = strictly necessary, ignored). At most 64 categories of at most 8 targets; security is refused."},
