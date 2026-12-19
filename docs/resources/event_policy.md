@@ -41,6 +41,8 @@ resource "bivrotha_event_policy" "shop" {
   `quarantine` or `reject`. Unset follows `schema_mode` (EV-58).
 - `unregistered_fields` (String, Optional) What to do with fields an event's schema does not list:
   `allow`, `warn`, `quarantine` or `reject`. Unset follows `schema_mode` (EV-58).
+- `oversize` (String, Optional) What to do with a string over 4096 characters: `reject` (default) refuses the event,
+  `truncate` cuts the string and the receipt warns with rule `truncated` (EV-43).
 - `rules` (String (JSON), Optional) Event name (or `*`) to `{sampleRate, dailyBudget, schemaMode,
   piiMode}`. `schemaMode` (`off`, `warn`, `quarantine`, `reject`) and `piiMode` (`off`, `flag`,
   `redact`, `block`) are that event's own and win over the property's.
