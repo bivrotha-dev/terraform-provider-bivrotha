@@ -47,7 +47,7 @@ type rec struct {
 	body         any
 }
 
-func fakeAPI(t *testing.T, reply map[string]string) (*Client, *[]rec) {
+func stubAPI(t *testing.T, reply map[string]string) (*Client, *[]rec) {
 	var got []rec
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -65,7 +65,7 @@ func fakeAPI(t *testing.T, reply map[string]string) (*Client, *[]rec) {
 }
 
 func TestLookalikeConfigResourceRoundTrip(t *testing.T) {
-	c, got := fakeAPI(t, map[string]string{
+	c, got := stubAPI(t, map[string]string{
 		"PUT /api/v1/lookalike/config": `{}`,
 		"GET /api/v1/lookalike/config": `{"k":80,"horizonDays":30,"networkOptIn":false,"dpEpsilon":null}`,
 	})
@@ -93,7 +93,7 @@ func TestLookalikeConfigResourceRoundTrip(t *testing.T) {
 }
 
 func TestLookalikeSeedResourceLifecycle(t *testing.T) {
-	c, got := fakeAPI(t, map[string]string{
+	c, got := stubAPI(t, map[string]string{
 		"POST /api/v1/lookalike/seeds":        `{"id":"sd_1","name":"VIPs"}`,
 		"GET /api/v1/lookalike/seeds":         `[{"id":"sd_0"},{"id":"sd_1","name":"VIPs","source":"segment","ref":"seg"}]`,
 		"DELETE /api/v1/lookalike/seeds/sd_1": ``,

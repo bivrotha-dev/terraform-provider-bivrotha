@@ -34,6 +34,12 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string {
+	if e.Status == http.StatusPaymentRequired {
+		var b struct{ Error, Message, FeatureName, RequiredPlan string }
+		if json.Unmarshal([]byte(e.Body), &b) == nil && b.Error == "plan_upgrade_required" {
+			return fmt.Sprintf("%s %s: %s needs the %s plan (plan_upgrade_required): %s", e.Method, e.Path, b.FeatureName, b.RequiredPlan, b.Message)
+		}
+	}
 	return fmt.Sprintf("%s %s: HTTP %d %s", e.Method, e.Path, e.Status, strings.TrimSpace(e.Body))
 }
 

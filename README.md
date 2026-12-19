@@ -23,6 +23,8 @@ Set `confirm_environment = "prod"` on the provider (or `BIVROTHA_CONFIRM_ENV=pro
 
 When the org requires four eyes for sensitive kinds, set `config_approval = "<approval id>"` (or `BIVROTHA_CONFIG_APPROVAL`) to an approved request covering the change; it is sent as `x-config-approval`.
 
+To relabel, re-purpose or disable a standard aspect for the org, use `bivrotha_aspect_override` (key = `domain.name`, import by key).
+
 See [docs/](docs/index.md) for every resource and data source, and [examples/](examples/).
 
 ## Development

@@ -2,6 +2,13 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## 0.4.0 - 2026-12-18
+
+### Added
+
+- Resource `bivrotha_aspect_override` (PUT/DELETE `/api/v1/aspects/{key}/override`; import by aspect key).
+- A 402 `plan_upgrade_required` now reads as "<feature> needs the <requiredPlan> plan" in diagnostics.
+
 ## [Unreleased]
 
 ### Added

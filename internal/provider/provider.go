@@ -110,7 +110,7 @@ func (p *bivrothaProvider) Resources(context.Context) []func() resource.Resource
 		newWarehouseExportResource, newPreferenceDefinitionResource,
 		newSchemaSettingsResource, newMemberPolicyResource, newPreferenceCentreResource,
 		// lookalikes (docs/lookalikes.md)
-		newLookalikeConfigResource, newLookalikeSeedResource,
+		newLookalikeConfigResource, newLookalikeSeedResource, newAspectOverrideResource,
 	}
 }
 

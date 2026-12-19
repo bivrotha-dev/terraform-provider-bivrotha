@@ -44,6 +44,7 @@ type field struct {
 	sensitive bool
 	writeOnly bool // never read back (secrets); kept from config
 	replace   bool // changing it recreates the resource
+	computed  bool // read-only, always from the API (strings only)
 	def       any  // default for an optional field (string, bool or float64)
 	desc      string
 }
@@ -72,8 +73,8 @@ func (r *docResource) Metadata(_ context.Context, req resource.MetadataRequest, 
 func (r *docResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{"id": computedStr("Resource id.")}
 	for _, f := range r.fields {
-		opt := !f.required
-		comp := opt && f.def != nil
+		opt := !f.required && !f.computed
+		comp := f.computed || (opt && f.def != nil)
 		switch f.kind {
 		case kBool:
 			a := schema.BoolAttribute{Required: f.required, Optional: opt, Computed: comp, Description: f.desc}
@@ -210,7 +211,7 @@ func (r *docResource) stateFrom(t tftypes.Type, cur map[string]tftypes.Value, ro
 		c := cur[f.tf]
 		live, has := row[f.api]
 		// On read, an optional field the config leaves unset stays null (no perpetual diff); set ones track drift.
-		take := !f.writeOnly && has && ((fromAPI && (!c.IsNull() || f.required || f.def != nil)) || !c.IsKnown())
+		take := !f.writeOnly && has && (f.computed || (fromAPI && (!c.IsNull() || f.required || f.def != nil)) || !c.IsKnown())
 		switch {
 		case !take && c.IsKnown():
 			out[f.tf] = c
