@@ -46,6 +46,7 @@ resource "bivrotha_audience" "abandoned_cart" {
 
 ### Read-Only
 
+- `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 - `id` (String) Audience id.
 
 ## Import

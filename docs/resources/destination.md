@@ -48,6 +48,7 @@ An event outside the scope is not sent; the delivery log records it as `filtered
 
 ### Read-Only
 
+- `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 - `id` (String) Destination id.
 
 ## Import

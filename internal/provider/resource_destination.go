@@ -35,6 +35,8 @@ type destinationModel struct {
 	Filter       types.String `tfsdk:"filter"`
 	// CaptureBodies: off | failed | all, how long-lived request and reply bodies are kept (7 days).
 	CaptureBodies types.String `tfsdk:"capture_bodies"`
+	// DashboardURL (OP-33): where the destination is in the dashboard.
+	DashboardURL types.String `tfsdk:"dashboard_url"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -47,9 +49,10 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 	resp.Schema = schema.Schema{
 		Description: "A delivery destination from the integrations catalog.",
 		Attributes: map[string]schema.Attribute{
-			"id":         computedStr("Destination id."),
-			"catalog_id": schema.StringAttribute{Required: true, Description: "Catalog entry id, e.g. `webhook`."},
-			"name":       schema.StringAttribute{Required: true, Description: "Display name."},
+			"id":            computedStr("Destination id."),
+			"dashboard_url": dashboardURLAttr(),
+			"catalog_id":    schema.StringAttribute{Required: true, Description: "Catalog entry id, e.g. `webhook`."},
+			"name":          schema.StringAttribute{Required: true, Description: "Display name."},
 			"config": schema.MapAttribute{Required: true, Sensitive: true, ElementType: types.StringType,
 				Description: "Connector settings. The API only exposes per-key SHA-256 digests, so drift is detected by digest."},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), Description: "Whether delivery is on."},
@@ -83,6 +86,7 @@ func sha(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToSt
 
 func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.Name = str(row, "id"), str(row, "name")
+	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	m.CatalogID = sameCatalogID(m.CatalogID, str(row, "catalogId"))
 	if e, ok := row["enabled"].(bool); ok {
 		m.Enabled = types.BoolValue(e)

@@ -27,6 +27,8 @@ type propertyModel struct {
 	PublicKey   types.String `tfsdk:"public_key"`
 	Domains     types.List   `tfsdk:"domains"`
 	CreatedAt   types.String `tfsdk:"created_at"`
+	// DashboardURL (OP-33): where the property is in the dashboard.
+	DashboardURL types.String `tfsdk:"dashboard_url"`
 	// TrustedProxies (ID-8): egress IPs/CIDRs of the customer's own first-party proxy.
 	TrustedProxies types.List `tfsdk:"trusted_proxies"`
 	// TestMode (EDGE-5, DX-7): every call to the property, its public key included, is a test call.
@@ -69,6 +71,7 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					"billing and the network. See /docs/guides/test-mode."},
 			"timezone": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("UTC"),
 				Description: "IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Billing months and quotas stay UTC."},
+			"dashboard_url": dashboardURLAttr(),
 			"trusted_proxies": schema.ListAttribute{Optional: true, Computed: true,
 				ElementType: types.StringType,
 				Description: "Egress IPs or CIDRs of your own first-party proxy (up to 20); the edge " +
@@ -82,6 +85,7 @@ func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.OrgID, m.PublicKey, m.CreatedAt = str(row, "id"), str(row, "orgId"), str(row, "publicKey"), str(row, "createdAt")
 	m.NicheNode, m.SharingMode, m.Environment = str(row, "nicheNode"), str(row, "sharingMode"), str(row, "environment")
 	m.Timezone = str(row, "timezone")
+	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	m.Domains, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "domains"))
 	m.TrustedProxies, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "trustedProxies"))
 	test, _ := row["testMode"].(bool)

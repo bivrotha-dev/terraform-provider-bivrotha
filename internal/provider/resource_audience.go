@@ -24,6 +24,8 @@ type audienceModel struct {
 	Purpose    types.String `tfsdk:"purpose"`
 	Usage      types.String `tfsdk:"usage"`
 	KMin       types.Int64  `tfsdk:"k_min"`
+	// DashboardURL (OP-33): where the audience is in the dashboard.
+	DashboardURL types.String `tfsdk:"dashboard_url"`
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
@@ -36,18 +38,20 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "An audience (segment) definition.",
 		Attributes: map[string]schema.Attribute{
-			"id":         computedStr("Audience id."),
-			"name":       schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition": schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
-			"purpose":    schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
-			"usage":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
-			"k_min":      schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+			"id":            computedStr("Audience id."),
+			"dashboard_url": dashboardURLAttr(),
+			"name":          schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition":    schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
+			"purpose":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"usage":         schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
+			"k_min":         schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
 		},
 	}
 }
 
 func (m *audienceModel) fill(row map[string]any) {
 	m.ID, m.Name, m.Purpose = str(row, "id"), str(row, "name"), str(row, "purpose")
+	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	if _, ok := row["usage"].(string); ok {
 		m.Usage = str(row, "usage")
 	}
