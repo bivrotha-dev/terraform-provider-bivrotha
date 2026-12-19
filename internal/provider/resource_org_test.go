@@ -20,6 +20,19 @@ func TestOrgContactsBodyDeclaresEveryCategory(t *testing.T) {
 	}
 }
 
+func TestOrgSupportAccessIsSentAndRead(t *testing.T) {
+	got := orgContactsBody(vals{"supportAccess": "never"})
+	if got["supportAccess"] != "never" {
+		t.Fatalf("body %v", got)
+	}
+	if _, ok := orgContactsBody(vals{})["supportAccess"]; ok {
+		t.Fatal("an unset setting must not be sent")
+	}
+	if row := orgContactsRow(map[string]any{}, "allowed"); row["supportAccess"] != "allowed" {
+		t.Fatalf("row %v", row)
+	}
+}
+
 func TestOrgPatchesTheOrgAndReadsItBack(t *testing.T) {
 	var method, path string
 	var body map[string]any
