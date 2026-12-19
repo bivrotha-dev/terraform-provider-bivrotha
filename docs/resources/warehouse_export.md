@@ -28,7 +28,8 @@ resource "bivrotha_warehouse_export" "events" {
 - `name` (String, Required, forces replacement)
 - `connection_id` (String, Required, forces replacement)
 - `dataset` (String, Required, forces replacement)
-- `format` (String, Optional, forces replacement) ndjson.gz or csv.
+- `format` (String, Optional, forces replacement) ndjson.gz, csv or parquet (typed columns, see the export schemas).
+- `partition` (String, Optional, forces replacement) dt (one folder per UTC day, the API default for a new export) or none.
 - `prefix` (String, Optional, forces replacement)
 - `purpose` (String, Optional, forces replacement)
 - `interval_seconds` (Number, Optional, forces replacement)
