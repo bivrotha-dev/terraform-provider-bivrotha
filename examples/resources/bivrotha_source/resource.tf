@@ -23,3 +23,13 @@ resource "bivrotha_source" "extension" {
   property_id     = bivrotha_property.web.id
   allowed_origins = ["chrome-extension://abcdefghijklmnopabcdefghijklmnop"]
 }
+
+# One system, narrowed: it may send three kinds of event, from one network, at most 50 requests a second.
+resource "bivrotha_source" "billing" {
+  name            = "billing"
+  property_id     = bivrotha_property.web.id
+  allowed_events  = ["invoice_paid", "invoice_failed", "refund_*"]
+  allowed_ips     = ["203.0.113.0/24"]
+  rate_per_second = 50
+  schema_mode     = "reject"
+}
