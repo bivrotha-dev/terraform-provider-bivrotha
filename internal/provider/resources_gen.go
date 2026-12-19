@@ -45,6 +45,7 @@ func generatedResources() []func() resource.Resource {
 		newSchemaResource,
 		newSchemaSettingsResource,
 		newSdkConfigResource,
+		newServiceAccountFederationResource,
 		newSourceResource,
 		newTransformationResource,
 		newWarehouseConnectionResource,
