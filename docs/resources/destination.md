@@ -44,6 +44,7 @@ resource "bivrotha_destination" "seller_email" {
 - `filter` (String, Optional) A condition over the event as JSON, for example `jsonencode({ all = [{ path = "attributes.total", gt = 0 }] })`: `path` with one of `eq`, `ne`, `exists`, `absent`, `gt`, `lt`, `in`, `contains`; `not`, `all`, `any`; `audience` (an audience id or name). Paths read `name`, `property_id`, `subject`, `attributes`, `context` and `traits`. At most 4096 bytes. Unset delivers every event.
 
 An event outside the scope is not sent; the delivery log records it as `filtered` with the error `property`, `environment` or `filter`.
+- `capture_bodies` (String, Optional) `off`, `failed` or `all`. Unset, a new destination gets `failed` and an existing one keeps its current value. Keeps the redacted request and reply of deliveries for 7 days; reading them needs the `data.export` permission.
 
 ### Read-Only
 

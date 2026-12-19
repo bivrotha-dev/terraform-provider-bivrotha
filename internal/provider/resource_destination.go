@@ -15,6 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -31,6 +33,8 @@ type destinationModel struct {
 	PropertyIDs  types.Set    `tfsdk:"property_ids"`
 	Environments types.Set    `tfsdk:"environments"`
 	Filter       types.String `tfsdk:"filter"`
+	// CaptureBodies: off | failed | all, how long-lived request and reply bodies are kept (7 days).
+	CaptureBodies types.String `tfsdk:"capture_bodies"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -55,6 +59,10 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description: "Only events of properties in these environments (`dev`, `staging`, `prod`) are delivered; unset = every environment."},
 			"filter": schema.StringAttribute{Optional: true,
 				Description: "A condition over the event as JSON (`{\"all\":[{\"path\":\"attributes.total\",\"gt\":0}]}`): `path` with eq, ne, exists, absent, gt, lt, in or contains; `not`, `all`, `any`; `audience`. Paths read name, property_id, subject, attributes, context and traits. Unset = every event."},
+			"capture_bodies": schema.StringAttribute{Optional: true, Computed: true,
+				// No static default: a new destination gets the API default (`failed`), an existing one keeps what it reads back.
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
 		},
 	}
 }
@@ -80,6 +88,9 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 		m.Enabled = types.BoolValue(e)
 	}
 	m.fillScope(ctx, row)
+	if c, ok := row["captureBodies"].(string); ok {
+		m.CaptureBodies = types.StringValue(c)
+	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
 		return
@@ -117,6 +128,9 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 			return nil, fmt.Errorf("filter must be a JSON object: %w", err)
 		}
 		b["filter"] = cond
+	}
+	if !m.CaptureBodies.IsNull() && !m.CaptureBodies.IsUnknown() {
+		b["captureBodies"] = m.CaptureBodies.ValueString()
 	}
 	return b, nil
 }
