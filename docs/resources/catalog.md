@@ -20,6 +20,9 @@ resource "bivrotha_catalog" "shop" {
   # your own item embeddings (MK-40): send them as `vector` on catalog items
   vector = jsonencode({ name = "embedding", dimensions = 512, metric = "cosine" })
   sell_score  = jsonencode({ enabled = true, horizonDays = 30 })
+  # sold items stay readable for 30 days; a server purchase event lowers stock
+  sold_retention_days = 30
+  stock_from_events   = true
 }
 ```
 
@@ -31,6 +34,8 @@ resource "bivrotha_catalog" "shop" {
 - `description` (String, Optional)
 - `vector` (String, Optional) Item vector space as JSON (use jsonencode): `{name, dimensions (8-1024), metric (cosine, dot or l2)}`. Changing it while items hold vectors is refused (409); clear them first with DELETE `/catalogs/vectors`.
 - `sell_score` (String (JSON), Optional) Sell-through score (MK-38): {enabled, horizonDays} with horizonDays 7-90 (default 30). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting.
+- `sold_retention_days` (Number, Optional) Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365. Default 90.
+- `stock_from_events` (Boolean, Optional) When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold. Default false. Restock with PATCH `/catalogs/items`.
 
 ### Read-Only
 

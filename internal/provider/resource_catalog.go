@@ -13,6 +13,8 @@ func newCatalogResource() resource.Resource {
 		if s, ok := v["sellScore"]; ok {
 			body["sellScore"] = s
 		}
+		body["soldRetentionDays"] = v["soldRetentionDays"]
+		body["stockFromEvents"] = v["stockFromEvents"]
 		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(body), nil)
 	}
 	return &docResource{
@@ -23,6 +25,8 @@ func newCatalogResource() resource.Resource {
 			{tf: "description", api: "description", def: "", desc: "What the catalog holds."},
 			{tf: "vector", api: "vector", kind: kJSON, desc: "Item vector space (MK-40) as JSON (use jsonencode): {name, dimensions (8-1024), metric (cosine, dot or l2)}. Changing it while items hold vectors is refused (409); clear them first with DELETE /catalogs/vectors. Removing this attribute from the configuration clears the declaration and every item vector (the items stay)."},
 			{tf: "sell_score", api: "sellScore", kind: kJSON, desc: "Sell-through score (MK-38) as JSON {enabled, horizonDays} (horizonDays 7-90, default 30; use jsonencode). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting."},
+			{tf: "sold_retention_days", api: "soldRetentionDays", kind: kNumber, def: float64(90), desc: "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365 (RC-21)."},
+			{tf: "stock_from_events", api: "stockFromEvents", kind: kBool, def: false, desc: "When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold (RC-23). Restock with PATCH /catalogs/items."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
