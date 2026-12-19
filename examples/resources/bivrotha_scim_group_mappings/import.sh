@@ -1,0 +1,1 @@
+terraform import bivrotha_scim_group_mappings.this 'scim_group_mappings'
