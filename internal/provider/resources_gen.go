@@ -34,6 +34,7 @@ func generatedResources() []func() resource.Resource {
 		newPredictionResource,
 		newPreferenceCentreResource,
 		newPreferenceDefinitionResource,
+		newPropertyOriginsResource,
 		newPropertyResource,
 		newRecommendSettingsResource,
 		newRecommendationSlotResource,
