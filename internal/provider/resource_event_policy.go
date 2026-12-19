@@ -27,7 +27,8 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "pii_allow", api: "piiAllow", kind: kStrings, desc: "Field paths the PII guard skips, at most 200: attributes.support_email, attributes.items[].contact, context.pageUrl, eventName. * matches one segment (EV-65)."},
 			{tf: "url_strip_params", api: "urlStripParams", kind: kStrings, desc: "Query and fragment parameters removed from context.pageUrl and context.referrer, at most 50, case-insensitive. Unset uses the default list (email, e-mail, token, code, key, password, auth, access_token, id_token, session); an empty list turns stripping off (EV-66)."},
 			{tf: "pii_subject_ids", api: "piiSubjectIds", def: "warn", desc: "What an email-shaped subject.accountId or propertyIdScoped does: warn or block (EV-66)."},
-			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, dailyBudget, schemaMode, piiMode}; use jsonencode. schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
+			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, sampleBy event|subject|session, dailyBudget, onOverBudget drop|quarantine|sample, overBudgetSampleRate 0..1, schemaMode, piiMode}; use jsonencode. sampleBy subject keeps a person's events together so funnels stay whole; onOverBudget decides what happens past dailyBudget (EV-67, EV-68). schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
+			{tf: "never_sample", api: "neverSample", kind: kStrings, desc: "Event names no sampling rule applies to (EV-67), up to 200. Unset: identify, traits, group and every event with a revenue field. An empty list exempts nothing. A rule that samples a listed event is refused (never_sample_conflict)."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
 		fromID: func(id string) vals { return vals{"propertyId": id} },
@@ -44,7 +45,7 @@ func newEventPolicyResource() resource.Resource {
 				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"], "lateEvents": r["lateEvents"],
 				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
 				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
-				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"],
+				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"], "neverSample": r["neverSample"],
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -60,6 +61,8 @@ func newEventPolicyResource() resource.Resource {
 					body[k] = v[k]
 				}
 			}
+			// unset sends null: the default never-sample list
+			body["neverSample"] = v["neverSample"]
 			if v["clockSkew"] != nil {
 				body["clockSkew"] = v["clockSkew"]
 			}

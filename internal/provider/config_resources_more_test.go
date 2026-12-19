@@ -242,3 +242,17 @@ func TestCatalogVectorDeclaration(t *testing.T) {
 		t.Fatalf("vector sent without a declaration: %v", b)
 	}
 }
+
+// EV-67: never_sample is an optional list without a default (unset = the default never-sample list).
+func TestEventPolicyHasNeverSample(t *testing.T) {
+	r := newEventPolicyResource().(*docResource)
+	for _, f := range r.fields {
+		if f.tf == "never_sample" {
+			if f.kind != kStrings || f.required || f.def != nil {
+				t.Fatalf("never_sample: %+v", f)
+			}
+			return
+		}
+	}
+	t.Fatal("never_sample missing")
+}
