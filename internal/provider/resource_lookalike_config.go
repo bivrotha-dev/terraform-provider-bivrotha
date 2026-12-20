@@ -60,7 +60,7 @@ func newLookalikeConfigResource() resource.Resource {
 		fields: []field{
 			{tf: "k", api: "k", kind: kNumber, def: 50.0, desc: "Neighbours per query, 50 to 1000."},
 			{tf: "horizon_days", api: "horizonDays", kind: kNumber, def: 30.0, desc: "Days after a neighbour's as-of time its outcomes count, 7 to 180."},
-			{tf: "outcomes", api: "outcomes", kind: kStrings, desc: "Outcomes computed (conversion, aov, categories, next_items, ...); unset = all."},
+			{tf: "outcomes", api: "outcomes", kind: kStrings, desc: "Outcomes computed (conversion, aov, categories, next_items, next_attributes, price_band, condition, owners, engagement, attribute:attributes.<key> with at most 8 attribute: paths, ...); unset = all."},
 			{tf: "network_opt_in", api: "networkOptIn", kind: kBool, def: false, desc: "Contribute to and query the network index (org sharing mode network or collab)."},
 			{tf: "block_weights", api: "blockWeights", kind: kJSON, desc: "JSON object of embedding block weights A..F, each 0 to 1 and relative (only ratios matter), e.g. jsonencode({A = 0.35, B = 0.2, C = 0.15, D = 0.1, E = 0.08, F = 0.12}); give all six so it reads back equal. A change queues an index rebuild. Not with block_weights_preset."},
 			{tf: "block_weights_preset", api: "blockWeightsPreset", kind: kString, desc: "A named weight set: balanced, cold_start, behaviour or unique_inventory. Not with block_weights."},
