@@ -18,6 +18,7 @@ func generatedResources() []func() resource.Resource {
 		newAspectOverrideResource,
 		newAudienceDestinationResource,
 		newAudienceResource,
+		newBillingLimitsResource,
 		newCatalogFeedResource,
 		newCatalogResource,
 		newComputedTraitResource,
