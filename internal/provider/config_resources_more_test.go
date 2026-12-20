@@ -256,3 +256,19 @@ func TestEventPolicyHasNeverSample(t *testing.T) {
 	}
 	t.Fatal("never_sample missing")
 }
+
+// PF-18: the interest signal and its per-role overrides are read back from the row.
+func TestSchemaSettingsRowCarriesTheInterestSignal(t *testing.T) {
+	rows := []map[string]any{{
+		"eventName": "listing_created", "compatibility": "major",
+		"interestSignal":       "none",
+		"interestSignalByRole": map[string]any{"buyer": "normal"},
+	}}
+	got := schemaSettingsRow(rows, "listing_created")
+	if got["interestSignal"] != "none" {
+		t.Fatalf("got %v", got)
+	}
+	if m, ok := got["interestSignalByRole"].(map[string]any); !ok || m["buyer"] != "normal" {
+		t.Fatalf("the per-role signals are read back: %v", got)
+	}
+}

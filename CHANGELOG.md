@@ -10,6 +10,9 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - Resource `bivrotha_property_app_clients` (GET/PUT `/api/v1/properties/{id}/app-clients`; import by property id): a property's native apps (`app_clients`) and what a public-key call with no Origin must prove (`app_write_mode`: `open`, `visitor_token`, `attested`).
 - `bivrotha_destination` takes `group_id` and `group_match`: a destination of one group receives only that group's events. Changing either replaces the destination.
 - Resource `bivrotha_milestones` (GET/PUT `/api/v1/milestones`; import by the fixed id `milestones`): the org's first-time events in stage order, with the stage aspect.
+- `bivrotha_property.guest_retention_days` (1 to 395): how long an anonymous profile of the property is kept after its last event.
+- `bivrotha_identity_rules.shared_device_weight` (0 to 1, default 0.5): how much an anonymous event from a device that carried more than one account counts.
+- Resource `bivrotha_custom_aspect` (PUT/GET/DELETE `/api/v1/aspects/custom/{key}`; import by key `x.<name>`): an aspect your org defines for itself. Sends `If-Match` with the stored ETag; the type cannot change (changing it recreates the aspect).
 - Resource `bivrotha_org` (PATCH `/api/v1/orgs/{id}`): the org's notice contacts by category (`technical_contacts`, `billing_contacts`, `security_contacts`, `privacy_contacts`; up to 10 emails each). A category left out is empty and goes to the org owners; destroy leaves the org as it is.
 - Resource `bivrotha_property_origins` (GET/PUT `/api/v1/properties/{id}/origins`; import by property id): the extension, desktop-webview and `native` origins a property accepts besides its websites.
 

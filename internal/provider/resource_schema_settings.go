@@ -33,6 +33,12 @@ func newSchemaSettingsResource() resource.Resource {
 				"(required scalar fields of the event's schema) whose values make one fact: the edge " +
 				"gives every event of this name a dedupe key from them, and a second event with the " +
 				"same key is a duplicate of the first (EV-18)."},
+			{tf: "interest_signal", api: "interestSignal", def: "normal", desc: "How much events of " +
+				"this name build interest (PF-18): none, weak, normal or strong. none keeps the " +
+				"event and builds no interest, session or action (a listing created by a seller)."},
+			{tf: "interest_signal_by_role", api: "interestSignalByRole", kind: kJSON, desc: "context.role " +
+				"-> none, weak, normal or strong, overriding interest_signal for that role. Roles " +
+				"staff and support build no interest unless set here. Use jsonencode."},
 		},
 		id: func(v vals) string { return scopedID(sv(v, "propertyId"), sv(v, "eventName")) },
 		fromID: func(id string) vals {
@@ -71,10 +77,16 @@ func newSchemaSettingsResource() resource.Resource {
 			if v["uniqueBy"] != nil {
 				body["uniqueBy"] = v["uniqueBy"]
 			}
+			if v["interestSignal"] != nil {
+				body["interestSignal"] = v["interestSignal"]
+			}
+			if v["interestSignalByRole"] != nil {
+				body["interestSignalByRole"] = v["interestSignalByRole"]
+			}
 			return nil, c.Do(ctx, http.MethodPut, "schemas/settings", nil, body, nil)
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
-			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}, "uniqueBy": []any{}}
+			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}, "uniqueBy": []any{}, "interestSignal": "normal", "interestSignalByRole": vals{}}
 			if p := sv(v, "propertyId"); p != "" {
 				body["propertyId"] = p
 			}
@@ -96,10 +108,12 @@ func schemaSettingsRowFor(rows []map[string]any, name, property string) vals {
 		own, _ := r["propertyId"].(string)
 		if r["eventName"] == name && own == property {
 			out := vals{
-				"eventName":     name,
-				"compatibility": r["compatibility"],
-				"sensitive":     r["sensitive"],
-				"subjectMatter": r["subjectMatter"],
+				"eventName":            name,
+				"compatibility":        r["compatibility"],
+				"sensitive":            r["sensitive"],
+				"subjectMatter":        r["subjectMatter"],
+				"interestSignal":       r["interestSignal"],
+				"interestSignalByRole": r["interestSignalByRole"],
 			}
 			if property != "" {
 				out["propertyId"] = property

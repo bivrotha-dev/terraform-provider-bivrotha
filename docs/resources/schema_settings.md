@@ -59,6 +59,12 @@ resource "bivrotha_schema_settings" "listing_view" {
   (`items.brand`). `event_name = "*"` is the default row for every event.
 - `unique_by` (List of String, Optional) Up to 5 attributes whose values make one fact (natural-key
   dedupe). Leaving it out clears the list.
+- `interest_signal` (String, Optional) How much events of this name build interest (PF-18): `none`,
+  `weak`, `normal` (default) or `strong`. `none` keeps the event and builds no interest, session or
+  action, as for a listing created by a seller.
+- `interest_signal_by_role` (String (JSON), Optional) `context.role` to `none`, `weak`, `normal` or
+  `strong`, overriding `interest_signal` for that role. Roles `staff` and `support` build no
+  interest unless set here.
 
 ### Read-Only
 

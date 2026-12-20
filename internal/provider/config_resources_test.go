@@ -77,7 +77,7 @@ func (f *cfgAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "identity/rules" && r.Method == http.MethodGet:
 		reply(map[string]any{"rules": f.rules, "merges": []any{}})
 	case p == "identity/rules" && r.Method == http.MethodPost:
-		f.rules = map[string]any{"version": 1, "priority": b["priority"], "limits": b["limits"]}
+		f.rules = map[string]any{"version": 1, "priority": b["priority"], "limits": b["limits"], "sharedDeviceWeight": b["sharedDeviceWeight"]}
 		reply(f.rules)
 	default:
 		w.WriteHeader(404)

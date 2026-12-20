@@ -16,7 +16,7 @@ func newPreferenceDefinitionResource() resource.Resource {
 			{tf: "type", api: "type", required: true, desc: "string, number, boolean, string_list, enum, enum_list, price_band, price_band_list, number_range, object_list, topic_matrix or timestamp. For a standard key, its built-in type."},
 			{tf: "allowed", api: "allowed", kind: kStrings, desc: "Allowed values (enum, enum_list)."},
 			{tf: "description", api: "description", def: "", desc: "What the preference means."},
-			{tf: "match", api: "match", kind: kJSON, desc: "Binds the key to an item field so recommend can rank by it, as JSON (use jsonencode): {field = \"attributes.style\", mode = \"lift\", weight = 0.5}. field is id, brand, category, owner, locale, currency or attributes.<key>; mode lift or filter. Unset: the key does not rank."},
+			{tf: "match", api: "match", kind: kJSON, desc: "Binds the key to an item field so recommend can rank by it, as JSON (use jsonencode): {field = \"attributes.style\", mode = \"lift\", weight = 0.5}. field is id, brand, category, owner, locale, currency or attributes.<key>; mode lift, filter or exclude (exclude needs a string_list or enum_list key and applies without consent; {field, effect = \"exclude\"|\"boost\"} is accepted as mode exclude|lift). Unset: the key does not rank."},
 			{tf: "label", api: "label", def: "", desc: "What the preference centre calls the key (at most 120 characters)."},
 			{tf: "labels", api: "labels", kind: kJSON, desc: "Translations of the label as JSON (use jsonencode): {de = \"Passform\"}. BCP 47 tag -> text, at most 50 languages."},
 			{tf: "display_group", api: "displayGroup", def: "", desc: "Heading the preference centre lists the key under (at most 64 characters)."},

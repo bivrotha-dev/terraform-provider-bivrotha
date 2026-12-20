@@ -17,3 +17,12 @@ resource "bivrotha_schema_settings" "listing_view" {
     "items.brand" = "item"
   })
 }
+
+# a listing created by a seller is kept and counted, but builds no interest; a buyer still does
+resource "bivrotha_schema_settings" "listing_created" {
+  event_name      = "listing_created"
+  interest_signal = "none"
+  interest_signal_by_role = jsonencode({
+    buyer = "normal"
+  })
+}
