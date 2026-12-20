@@ -30,6 +30,7 @@ resource "bivrotha_member" "reviewer" {
 - `environment` (String, Optional) `dev`, `staging` or `prod`.
 - `purposes` (List of String, Optional) Limit the grant to these purposes (for example `analytics`); it then reaches only resources that declare a purpose.
 - `collaboration_id` (String, Optional) Limit the grant to one data collaboration.
+- `include_child_orgs` (Boolean, Optional) On a parent org (OP-101): the grant also applies in every child org of its billing group, now and for children linked later. Whole-org grants only.
 
 ### Read-Only
 
