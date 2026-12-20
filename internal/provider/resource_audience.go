@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"reflect"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -44,6 +45,8 @@ type audienceModel struct {
 	Unit           types.String `tfsdk:"unit"`
 	GroupKind      types.String `tfsdk:"group_kind"`
 	ActivationRole types.String `tfsdk:"activation_role"`
+	// PropertyIDs (AJ-12): count the events of these properties only; empty = every property.
+	PropertyIDs types.List `tfsdk:"property_ids"`
 	// Parameter (MK-9): `group` evaluates the definition once per group.
 	Parameter types.String `tfsdk:"parameter"`
 	// Kind (AJ-26): dynamic (a rule) or static (a list of members added by hand or by file).
@@ -73,6 +76,7 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		Attributes: map[string]schema.Attribute{
 			"unit":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
 			"group_kind":      schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
+			"property_ids":    schema.ListAttribute{Optional: true, ElementType: types.StringType, Description: "Count the events of these properties only (at most 20 property ids); omit for every property of the organization. Traits, preferences and scores stay organization-wide."},
 			"activation_role": schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
 			"id":              computedStr("Audience id."),
 			"dashboard_url":   dashboardURLAttr(),
@@ -146,6 +150,19 @@ func (m *audienceModel) fill(row map[string]any) {
 	if k, ok := row["activationRole"].(string); ok {
 		m.ActivationRole = types.StringValue(k)
 	}
+	if ids, ok := row["propertyIds"].([]any); ok && len(ids) > 0 {
+		vals := make([]attr.Value, 0, len(ids))
+		for _, id := range ids {
+			if s, ok := id.(string); ok {
+				vals = append(vals, types.StringValue(s))
+			}
+		}
+		m.PropertyIDs = types.ListValueMust(types.StringType, vals)
+	} else if !m.PropertyIDs.IsNull() && !m.PropertyIDs.IsUnknown() && len(m.PropertyIDs.Elements()) > 0 {
+		// the server holds none: a null list is an unset scope, and an empty list in the config
+		// stays empty (it means the same), so only a scope removed behind our back is cleared
+		m.PropertyIDs = types.ListNull(types.StringType)
+	}
 	if v, ok := row["enterAfterSecs"].(float64); ok {
 		m.EnterAfterSecs = types.Int64Value(int64(v))
 	}
@@ -185,6 +202,13 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	}
 	if k := m.ActivationRole.ValueString(); k != "" {
 		body["activationRole"] = k
+	}
+	if !m.PropertyIDs.IsNull() && !m.PropertyIDs.IsUnknown() {
+		var ids []string
+		diags.Append(m.PropertyIDs.ElementsAs(ctx, &ids, false)...)
+		if len(ids) > 0 {
+			body["propertyIds"] = ids
+		}
 	}
 	if !m.EnterAfterSecs.IsNull() && !m.EnterAfterSecs.IsUnknown() {
 		body["enterAfterSecs"] = m.EnterAfterSecs.ValueInt64()
