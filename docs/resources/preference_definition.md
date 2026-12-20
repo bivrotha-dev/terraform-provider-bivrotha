@@ -42,6 +42,13 @@ resource "bivrotha_preference_definition" "category" {
   type  = "string_list"
   infer = "off"
 }
+
+# A key bound to an item field: recommendations never show items of these sellers.
+resource "bivrotha_preference_definition" "blocked_shops" {
+  key   = "blocked_shops"
+  type  = "string_list"
+  match = jsonencode({ field = "owner", mode = "exclude" })
+}
 ```
 
 Deleting a key that people still hold values for fails with `409 preference_in_use`. Set
@@ -55,7 +62,7 @@ Deleting a key that people still hold values for fails with `409 preference_in_u
 - `type` (String, Required): string, number, boolean, string_list, enum, enum_list, price_band, price_band_list, number_range, object_list, topic_matrix or timestamp. For a standard key, its built-in type.
 - `allowed` (List of String, Optional): allowed values (enum, enum_list).
 - `description` (String, Optional)
-- `match` (String, JSON, Optional): binds the key to an item field so recommend can rank by it.
+- `match` (String, JSON, Optional): binds the key to an item field so recommend can rank by it: `{field, mode}` with mode `lift`, `filter` or `exclude` (a `string_list` or `enum_list` key; `exclude` removes matching items with or without consent). `{field, effect}` with `exclude` or `boost` is accepted as `exclude` or `lift`.
 - `label` (String, Optional): what the preference centre calls the key.
 - `labels` (String, JSON, Optional): translations of the label, `{de = "..."}`.
 - `display_group` (String, Optional): heading the preference centre lists the key under.
