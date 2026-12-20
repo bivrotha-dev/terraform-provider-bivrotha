@@ -39,6 +39,9 @@ func newSchemaSettingsResource() resource.Resource {
 			{tf: "interest_signal_by_role", api: "interestSignalByRole", kind: kJSON, desc: "context.role " +
 				"-> none, weak, normal or strong, overriding interest_signal for that role. Roles " +
 				"staff and support build no interest unless set here. Use jsonencode."},
+			{tf: "aspects", api: "aspects", desc: "How this event's fields are read as aspects (PF-38): " +
+				"auto, explicit (only full aspect keys and schema fields annotated x-aspect) or off " +
+				"(nothing). Unset follows the property's aspects_mode."},
 		},
 		id: func(v vals) string { return scopedID(sv(v, "propertyId"), sv(v, "eventName")) },
 		fromID: func(id string) vals {
@@ -83,10 +86,12 @@ func newSchemaSettingsResource() resource.Resource {
 			if v["interestSignalByRole"] != nil {
 				body["interestSignalByRole"] = v["interestSignalByRole"]
 			}
+			// unset sends null: the event follows the property's mode
+			body["aspects"] = v["aspects"]
 			return nil, c.Do(ctx, http.MethodPut, "schemas/settings", nil, body, nil)
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
-			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}, "uniqueBy": []any{}, "interestSignal": "normal", "interestSignalByRole": vals{}}
+			body := vals{"eventName": sv(v, "eventName"), "compatibility": "major", "sensitive": vals{}, "subjectMatter": vals{}, "uniqueBy": []any{}, "interestSignal": "normal", "interestSignalByRole": vals{}, "aspects": nil}
 			if p := sv(v, "propertyId"); p != "" {
 				body["propertyId"] = p
 			}
@@ -114,6 +119,7 @@ func schemaSettingsRowFor(rows []map[string]any, name, property string) vals {
 				"subjectMatter":        r["subjectMatter"],
 				"interestSignal":       r["interestSignal"],
 				"interestSignalByRole": r["interestSignalByRole"],
+				"aspects":              r["aspects"],
 			}
 			if property != "" {
 				out["propertyId"] = property

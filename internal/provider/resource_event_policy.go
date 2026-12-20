@@ -30,6 +30,7 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "url_strip_params", api: "urlStripParams", kind: kStrings, desc: "Query and fragment parameters removed from context.pageUrl and context.referrer, at most 50, case-insensitive. Unset uses the default list (email, e-mail, token, code, key, password, auth, access_token, id_token, session); an empty list turns stripping off (EV-66)."},
 			{tf: "pii_subject_ids", api: "piiSubjectIds", def: "warn", desc: "What an email-shaped subject.accountId or propertyIdScoped does: warn or block (EV-66)."},
 			{tf: "rules", api: "rules", kind: kJSON, desc: "Event name (or *) -> {sampleRate 0..1, sampleBy event|subject|session, dailyBudget, onOverBudget drop|quarantine|sample, overBudgetSampleRate 0..1, schemaMode, piiMode}; use jsonencode. sampleBy subject keeps a person's events together so funnels stay whole; onOverBudget decides what happens past dailyBudget (EV-67, EV-68). schemaMode (off, warn, quarantine, reject) and piiMode (off, flag, redact, block) are that event's own and win over the property's."},
+			{tf: "aspects_mode", api: "aspectsMode", def: "auto", desc: "How the fields of this property's events are read as aspects (PF-38): auto (full aspect keys, retired names and objects named after an aspect domain), explicit (only full keys and schema fields annotated x-aspect) or off (nothing, identify traits included). An event's own aspects setting in schema_settings wins."},
 			{tf: "never_sample", api: "neverSample", kind: kStrings, desc: "Event names no sampling rule applies to (EV-67), up to 200. Unset: identify, traits, group and every event with a revenue field. An empty list exempts nothing. A rule that samples a listed event is refused (never_sample_conflict)."},
 		},
 		id:     func(v vals) string { return sv(v, "propertyId") },
@@ -48,7 +49,7 @@ func newEventPolicyResource() resource.Resource {
 				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
 				"sensitiveItems": r["sensitiveItems"], "sensitiveAllow": r["sensitiveAllow"],
 				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
-				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"], "neverSample": r["neverSample"],
+				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"], "neverSample": r["neverSample"], "aspectsMode": r["aspectsMode"],
 			}, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -56,7 +57,7 @@ func newEventPolicyResource() resource.Resource {
 			body := vals{
 				"schemaMode": v["schemaMode"], "piiMode": v["piiMode"], "sessionTimeoutSeconds": v["sessionTimeoutSeconds"],
 				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"], "oversize": v["oversize"],
-				"piiSubjectIds": v["piiSubjectIds"], "sensitiveItems": v["sensitiveItems"],
+				"piiSubjectIds": v["piiSubjectIds"], "sensitiveItems": v["sensitiveItems"], "aspectsMode": v["aspectsMode"],
 			}
 			// left out, these take the API defaults (no kinds, rules or allow list; the default parameter list)
 			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams", "sensitiveAllow"} {
