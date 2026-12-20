@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
 // POST/GET /audiences, PUT/DELETE /audiences/{id}.
@@ -40,10 +41,15 @@ type audienceModel struct {
 	ActivationRole types.String `tfsdk:"activation_role"`
 	// Kind (AJ-26): dynamic (a rule) or static (a list of members added by hand or by file).
 	Kind types.String `tfsdk:"kind"`
-	// WebhookFeatures, WebhookTraits and WebhookEvent (AJ-30) choose what the membership webhooks carry.
-	WebhookFeatures types.String `tfsdk:"webhook_features"`
-	WebhookTraits   types.List   `tfsdk:"webhook_traits"`
-	WebhookEvent    types.Bool   `tfsdk:"webhook_event"`
+	// Webhook (AJ-30) chooses what the audience_entered / audience_exited webhooks carry.
+	Webhook types.Object `tfsdk:"webhook"`
+}
+
+// audienceWebhookModel is the `webhook` block: features, traits and event.
+type audienceWebhookModel struct {
+	Features types.String `tfsdk:"features"`
+	Traits   types.List   `tfsdk:"traits"`
+	Event    types.Bool   `tfsdk:"event"`
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
@@ -58,17 +64,23 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "An audience (segment) definition.",
 		Attributes: map[string]schema.Attribute{
-			"unit":             schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
-			"group_kind":       schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
-			"activation_role":  schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
-			"id":               computedStr("Audience id."),
-			"dashboard_url":    dashboardURLAttr(),
-			"name":             schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition":       schema.StringAttribute{Optional: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema. Required unless kind is static, which has none."},
-			"kind":             schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("dynamic"), PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "dynamic (default: members come from definition) or static (a list: members are added by hand or by file and never evaluated). Fixed at creation; changing it replaces the audience."},
-			"webhook_features": schema.StringAttribute{Optional: true, Description: "AJ-30: what profile.features of the audience_entered / audience_exited webhooks carries: all (default), none, or a JSON array of feature keys (use jsonencode)."},
-			"webhook_traits":   schema.ListAttribute{Optional: true, ElementType: types.StringType, Description: "AJ-30: trait paths (a key, or key.path into its value) put in profile.traits of those webhooks, at most 50; only values the audience's purpose may read are sent."},
-			"webhook_event":    schema.BoolAttribute{Optional: true, Description: "AJ-30: whether those webhooks carry the event that caused the change (default true)."},
+			"unit":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
+			"group_kind":      schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
+			"activation_role": schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
+			"id":              computedStr("Audience id."),
+			"dashboard_url":   dashboardURLAttr(),
+			"name":            schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition":      schema.StringAttribute{Optional: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema. Required unless kind is static, which has none."},
+			"kind":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("dynamic"), PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "dynamic (default: members come from definition) or static (a list: members are added by hand or by file and never evaluated). Fixed at creation; changing it replaces the audience."},
+			"webhook": schema.SingleNestedAttribute{
+				Optional:    true,
+				Description: "AJ-30: what the audience_entered / audience_exited webhooks of this audience carry. Left out: every feature, no traits, the event.",
+				Attributes: map[string]schema.Attribute{
+					"features": schema.StringAttribute{Optional: true, Description: "What `profile.features` carries: `all` (default), `none`, or a JSON array of feature keys (use `jsonencode`)."},
+					"traits":   schema.ListAttribute{Optional: true, ElementType: types.StringType, Description: "Trait paths (a key, or key.path into its value) put in `profile.traits`, at most 50. Only values the audience's purpose may read are sent."},
+					"event":    schema.BoolAttribute{Optional: true, Description: "Whether the webhooks carry the event that caused the change. Defaults to true."},
+				},
+			},
 			"purpose":          schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
 			"usage":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
 			"k_min":            schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
@@ -123,7 +135,7 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 		}
 		body["definition"] = def
 	}
-	if hook, err := m.webhook(); err != nil {
+	if hook, err := m.webhook(ctx); err != nil {
 		return err
 	} else if hook != nil {
 		body["webhook"] = hook
@@ -158,24 +170,33 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 }
 
 // webhook is the `webhook` object of the request (AJ-30), nil when none of its settings is given.
-func (m *audienceModel) webhook() (map[string]any, error) {
+func (m *audienceModel) webhook(ctx context.Context) (map[string]any, error) {
+	if m.Webhook.IsNull() || m.Webhook.IsUnknown() {
+		return nil, nil
+	}
+	var w audienceWebhookModel
+	if d := m.Webhook.As(ctx, &w, basetypes.ObjectAsOptions{}); d.HasError() {
+		return nil, fmt.Errorf("webhook: %s", d.Errors()[0].Detail())
+	}
 	hook := map[string]any{}
-	if f := m.WebhookFeatures.ValueString(); f == "all" || f == "none" {
+	if f := w.Features.ValueString(); f == "all" || f == "none" {
 		hook["features"] = f
 	} else if f != "" {
 		var keys []any
 		if err := json.Unmarshal([]byte(f), &keys); err != nil {
-			return nil, fmt.Errorf("webhook_features must be all, none or a JSON array of feature keys: %w", err)
+			return nil, fmt.Errorf("webhook.features must be all, none or a JSON array of feature keys: %w", err)
 		}
 		hook["features"] = keys
 	}
-	if !m.WebhookTraits.IsNull() && !m.WebhookTraits.IsUnknown() {
+	if !w.Traits.IsNull() && !w.Traits.IsUnknown() {
 		var traits []string
-		m.WebhookTraits.ElementsAs(context.Background(), &traits, false)
+		if d := w.Traits.ElementsAs(ctx, &traits, false); d.HasError() {
+			return nil, fmt.Errorf("webhook.traits must be a list of trait paths")
+		}
 		hook["traits"] = traits
 	}
-	if !m.WebhookEvent.IsNull() && !m.WebhookEvent.IsUnknown() {
-		hook["event"] = m.WebhookEvent.ValueBool()
+	if !w.Event.IsNull() && !w.Event.IsUnknown() {
+		hook["event"] = w.Event.ValueBool()
 	}
 	if len(hook) == 0 {
 		return nil, nil
