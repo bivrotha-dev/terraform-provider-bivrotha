@@ -32,6 +32,7 @@ resource "bivrotha_recommendation_slot" "home" {
 - `filters` (String, Optional) JSON.
 - `rules` (String, Optional) JSON: pin, boost, bury, diversity. A boost or bury entry may carry `op` eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock.
 - `limit` (Number, Optional) Default 10.
+- `timeout_ms` (Number, Optional) Default deadline in milliseconds, 20-5000, for calls to this slot; a request's own `timeoutMs` wins. Unset = none.
 - `flag_key` (String, Optional)
 - `variant_strategies` (String, Optional) JSON: variant -> strategy.
 - `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.

@@ -23,6 +23,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "preferences", api: "preferences", kind: kJSON, def: "{}", desc: "Rules for stated preference keys as JSON (use jsonencode): {brand = {mode = \"lift\", weight = 1}, condition = {mode = \"filter\"}}. Modes off, lift (weight 0-5, default 0.5) and filter; a request's own preferences win per key."},
 			{tf: "limit", api: "limit", kind: kNumber, def: float64(10), desc: "Items returned, 1-100."},
 			{tf: "flag_key", api: "flagKey", desc: "Flag whose variants pick the strategy."},
+			{tf: "timeout_ms", api: "timeoutMs", kind: kNumber, desc: "Default deadline in milliseconds, 20-5000: past it the call answers with the non-personal fallback. A request's own timeoutMs wins. Unset = no slot deadline; it is cleared on apply when removed from the config."},
 			{tf: "variant_strategies", api: "variantStrategies", kind: kJSON, def: "{}", desc: "Variant key -> strategy, as JSON."},
 			{tf: "fallbacks", api: "fallbacks", kind: kStrings, desc: "Non-personal strategies tried in order when the slot's strategy finds nothing (trending, popular, newest, popular_in_segment, back_in_stock, price_dropped; at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own fallbacks win."},
 			{tf: "min_items", api: "minItems", kind: kNumber, desc: "Fewer items than this (at most limit) answers no items with fallback below_min. Unset: 0. A request's own minItems wins."},
