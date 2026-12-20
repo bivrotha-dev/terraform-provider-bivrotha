@@ -21,7 +21,7 @@ func newAttributionTouchTypeResource() resource.Resource {
 			{tf: "campaign_attr", api: "campaignAttr", def: "campaign", desc: "Where the campaign of a touch is read from."},
 			{tf: "lookback_days", api: "lookbackDays", kind: kNumber, def: float64(30), desc: "Days a touch can still be credited with a conversion, 1-365."},
 			{tf: "weight", api: "weight", kind: kNumber, def: float64(1), desc: "The share of a model's credit a touch can take, above 0 up to 1."},
-			{tf: "exposure", api: "exposure", kind: kBool, def: false, desc: "An exposure is recorded but credited only when a report names the type."},
+			{tf: "exposure", api: "exposure", kind: kBool, def: false, desc: "A view with no click (MK-60): fed by event_name only, credited only when a report asks for exposure. Set lookback_days (at most 30), weight and profile_trait explicitly: the 1-day, 0.25 and false defaults of an exposure apply only when the API is called without them."},
 			{tf: "profile_trait", api: "profileTrait", kind: kBool, def: true, desc: "Keep the first touch of the type on the profile as acquired.<name>.id, .campaign and .at."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
