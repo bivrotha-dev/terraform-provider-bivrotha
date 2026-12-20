@@ -19,6 +19,14 @@ func newCatalogResource() resource.Resource {
 		body["soldRetentionDays"] = v["soldRetentionDays"]
 		body["stockFromEvents"] = v["stockFromEvents"]
 		body["pairLevel"] = v["pairLevel"]
+		// MK-73, MK-76
+		body["soldOnPurchase"] = v["soldOnPurchase"]
+		if e, ok := v["soldEvents"]; ok {
+			body["soldEvents"] = e
+		}
+		body["retainUnavailableDays"] = v["retainUnavailableDays"]
+		body["externalSignalWeight"] = v["externalSignalWeight"]
+		body["externalSaveWeight"] = v["externalSaveWeight"]
 		if g, ok := v["groupFallback"]; ok {
 			body["groupFallback"] = g
 		}
@@ -52,6 +60,11 @@ func newCatalogResource() resource.Resource {
 			{tf: "sell_score", api: "sellScore", kind: kJSON, desc: "Sell-through score (MK-38) as JSON {enabled, horizonDays} (horizonDays 7-90, default 30; use jsonencode). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting."},
 			{tf: "sold_retention_days", api: "soldRetentionDays", kind: kNumber, def: float64(90), desc: "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365 (RC-21)."},
 			{tf: "stock_from_events", api: "stockFromEvents", kind: kBool, def: false, desc: "When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold (RC-23). Restock with PATCH /catalogs/items."},
+			{tf: "sold_on_purchase", api: "soldOnPurchase", kind: kBool, def: false, desc: "MK-73: when true, a live event named in sold_events, sent with server credentials and effects all (never a browser's, an import's, a test or a duplicate), lowers the stock of the items it names when it is accepted; an item at stock 0 (none set counts as one unit) becomes sold and leaves every recommend answer from the next call."},
+			{tf: "sold_events", api: "soldEvents", kind: kStrings, desc: "MK-73: the event names that count as a sale for sold_on_purchase (1-20). Unset = purchase."},
+			{tf: "retain_unavailable_days", api: "retainUnavailableDays", kind: kNumber, def: float64(90), desc: "MK-73: days a row a replace, replace feed run or warehouse delete would delete stays as an unavailable item (never recommended, still an anchor of similar) before the catalog job deletes it (0-365; 0 deletes at once)."},
+			{tf: "external_signal_weight", api: "externalSignalWeight", kind: kNumber, def: float64(0.25), desc: "MK-76: how much views and saves reported by another system (PUT /catalogs/items/signals) count in popular and trending (0-5; 0 leaves ranking as if none were reported)."},
+			{tf: "external_save_weight", api: "externalSaveWeight", kind: kNumber, def: float64(3), desc: "MK-76: how many views one reported save is worth in popular (0-100)."},
 			{tf: "pair_level", api: "pairLevel", def: "auto", desc: "Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at (MK-39): auto (what people did with the item and, where it has none, with the items of its product group: the groupId of the catalog item, else the same brand and category), item (the item only) or group (the product group first)."},
 			{tf: "group_fallback", api: "groupFallback", kind: kJSON, desc: "The key an item without a productKey takes in this catalog (MK-39), as JSON (use jsonencode): {fields, priceBands}. fields are 1-6 of brand, category, owner, attributes.<key>; priceBands are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items."},
 			{tf: "derived_from", api: "derivedFrom", desc: "RC-113: the name of a catalog this one is derived from: its items are one per group of the source's items (set group_by too), rebuilt by the catalog job within 15 minutes of a change, and the recommend strategies work on them (sellers to follow, brands to explore). The source must exist and not be derived itself. Changing it empties the catalog and rebuilds it; removing it makes the catalog ordinary again and keeps its items. A derived catalog refuses feeds, imports and replace (409 derived_catalog)."},
