@@ -17,7 +17,7 @@ API: GET/PUT `/api/v1/consent/settings`.
 resource "bivrotha_consent_settings" "shop" {
   property_id = bivrotha_property.shop.id
   regions = jsonencode([
-    { region = "EU", mode = "opt_in", defaultPurposes = [], honorGpc = true, honorDnt = false, verifyConsentRef = false },
+    { region = "EU", mode = "opt_in", defaultPurposes = [], honorGpc = true, honorDnt = false, verifyConsentRef = false, ageOfConsent = 16 },
     { region = "US-CA", mode = "opt_out", defaultPurposes = ["analytics"], honorGpc = true, honorDnt = false, verifyConsentRef = false },
     # what GPC and DNT remove is per row; leave the keys out for the built-in three (advertising, clean_room, research)
     { region = "DE", mode = "opt_in", defaultPurposes = [], honorGpc = true, honorDnt = true, dntRemoves = ["analytics"], verifyConsentRef = false },
