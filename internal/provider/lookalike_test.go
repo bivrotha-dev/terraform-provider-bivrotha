@@ -9,6 +9,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func TestLookalikeConfigBodyEnforcesTheFloor(t *testing.T) {
@@ -150,6 +152,71 @@ func TestLookalikeSeedResourceLifecycle(t *testing.T) {
 	if err := r.del(ctx, c, vals{"$id": "sd_1"}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// A top_percentile seed with an exclude group and block weights, as a plan carries it (JSON text from jsonencode):
+// the POST body carries the three write-only fields, and a refresh from the API row (which has normalised
+// exclude and blockWeights) leaves them as configured, so the next plan has no diff.
+func TestLookalikeSeedResourceWriteOnlyFieldsLifecycle(t *testing.T) {
+	c, got := stubAPI(t, map[string]string{
+		"POST /api/v1/lookalike/seeds": `{"id":"sd_2","name":"Top","source":"top_percentile",` +
+			`"exclude":{"source":"audience","ref":"aud","size":120},"blockWeights":{"A":0.5,"B":1,"C":1},` +
+			`"definition":{"metric":"orders","windowDays":365,"percentile":80}}`,
+	})
+	r := newLookalikeSeedResource().(*docResource)
+	text := map[string]string{
+		"definition":    `{"metric":"orders","percentile":80}`,
+		"exclude":       `{"source":"audience","ref":"aud"}`,
+		"block_weights": `{"A":0.5}`,
+	}
+	attrs := map[string]tftypes.Type{"id": tftypes.String}
+	cfg := map[string]tftypes.Value{"id": tftypes.NewValue(tftypes.String, nil)}
+	for _, f := range r.fields {
+		attrs[f.tf] = tftypes.String
+		var x any
+		switch {
+		case text[f.tf] != "":
+			x = text[f.tf]
+		case f.tf == "name":
+			x = "Top"
+		case f.tf == "source":
+			x = "top_percentile"
+		case f.tf == "unit":
+			x = "person"
+		}
+		cfg[f.tf] = tftypes.NewValue(tftypes.String, x)
+	}
+	typ := tftypes.Object{AttributeTypes: attrs}
+	plan := tftypes.NewValue(typ, cfg)
+	v, cur, err := r.apiVals(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := r.write(context.Background(), c, v, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := (*got)[0].body.(map[string]any)
+	if body["definition"].(map[string]any)["metric"] != "orders" ||
+		body["exclude"].(map[string]any)["ref"] != "aud" ||
+		body["blockWeights"].(map[string]any)["A"] != 0.5 || body["ref"] != nil {
+		t.Fatalf("POST body %v", body)
+	}
+	for _, fromAPI := range []bool{false, true} {
+		st := r.stateFrom(typ, cur, row, r.idOf(v, row), fromAPI)
+		if !st.Equal(tftypes.NewValue(typ, withID(cfg, "sd_2"))) {
+			t.Fatalf("fromAPI=%v: state differs from config: %v", fromAPI, st)
+		}
+	}
+}
+
+func withID(m map[string]tftypes.Value, id string) map[string]tftypes.Value {
+	out := map[string]tftypes.Value{}
+	for k, v := range m {
+		out[k] = v
+	}
+	out["id"] = tftypes.NewValue(tftypes.String, id)
+	return out
 }
 
 func TestLookalikeSeedBodyCarriesDefinitionExcludeAndWeights(t *testing.T) {
