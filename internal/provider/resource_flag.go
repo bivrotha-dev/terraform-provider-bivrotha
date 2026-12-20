@@ -25,6 +25,14 @@ func newFlagResource() resource.Resource {
 					"served without personalization consent. A necessary flag cannot target by audience or prediction score."},
 			{tf: "bucket_by", api: "bucketBy", def: "subject",
 				desc: "What the bucket is hashed on: subject (default), first_seen_id (the variant survives signup) or group:<kind>."},
+			{tf: "prerequisites", api: "prerequisites", kind: kJSON, def: "[]",
+				desc: "JSON list of {flag, variant} (use jsonencode, at most 5): flags of the property that must serve " +
+					"the variant to the same subject first, else this flag serves its default. No cycles."},
+			{tf: "exclusion_group", api: "exclusionGroup",
+				desc: "Exclusion group: flags of one group split the population so nobody is assigned by two of them. Needs exclusion_share."},
+			{tf: "exclusion_share", api: "exclusionShare", kind: kNumber,
+				desc: "Percent of the exclusion group this flag owns (above 0, at most 100). The server allocates the range " +
+					"and keeps it until the share changes; a group with less free is refused."},
 			{tf: "guardrails", api: "guardrails", kind: kJSON, def: "[]",
 				desc: "JSON list of {event, max_drop_pct}: rollout guardrails compared before/after " +
 					"the rollout; a breach kills the flag."},
@@ -40,6 +48,7 @@ func newFlagResource() resource.Resource {
 			body := vals{"key": v["key"], "enabled": v["enabled"], "defaultVariant": v["defaultVariant"],
 				"variants": v["variants"], "audience": v["audience"], "rolloutPct": v["rolloutPct"],
 				"purpose": v["purpose"], "bucketBy": v["bucketBy"],
+				"prerequisites": v["prerequisites"], "exclusionGroup": v["exclusionGroup"], "exclusionShare": v["exclusionShare"],
 				"guardrails": v["guardrails"], "guardrailBaselineDays": v["guardrailBaselineDays"]}
 			if body["variants"] == nil {
 				body["variants"] = []any{}
@@ -49,6 +58,9 @@ func newFlagResource() resource.Resource {
 			}
 			if body["bucketBy"] == nil {
 				body["bucketBy"] = "subject"
+			}
+			if body["prerequisites"] == nil {
+				body["prerequisites"] = []any{}
 			}
 			if body["guardrails"] == nil {
 				body["guardrails"] = []any{}

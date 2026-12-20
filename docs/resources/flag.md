@@ -37,6 +37,9 @@ resource "bivrotha_flag" "checkout" {
 - `rollout_pct` (Number, Optional) Defaults to 100.
 - `purpose` (String, Optional) `personalization` (default) or `necessary`: an operational flag (kill switch, staged rollout) served without personalization consent. A necessary flag cannot target by audience or prediction score. Defaults to `personalization`.
 - `bucket_by` (String, Optional) What the bucket is hashed on: `subject` (default), `first_seen_id` (the variant survives signup) or `group:<kind>`. Defaults to `subject`.
+- `prerequisites` (String, Optional) JSON list of `{flag, variant}` (use `jsonencode`, at most 5): flags of the property that must serve the variant to the same subject first, else this flag serves its default. No cycles. Defaults to `[]`.
+- `exclusion_group` (String, Optional) Exclusion group: flags of one group split the population so nobody is assigned by two of them. Needs `exclusion_share`.
+- `exclusion_share` (Number, Optional) Percent of the exclusion group this flag owns (above 0, at most 100). The server allocates the range and keeps it until the share changes; a group with less free is refused.
 - `guardrails` (String, Optional) JSON list of `{event, max_drop_pct}`: rollout guardrails compared before/after the rollout; a breach kills the flag. Defaults to `[]`.
 - `guardrail_baseline_days` (Number, Optional) Days before the rollout used as the guardrail baseline (1 to 28). Defaults to 7.
 
