@@ -106,6 +106,11 @@ func (c *Client) send(ctx context.Context, method, path string, query url.Values
 	if c.ApprovalID != "" && method != http.MethodGet {
 		req.Header.Set("x-config-approval", c.ApprovalID)
 	}
+	if method != http.MethodGet {
+		// DX-68: the write is the apply itself, so the server does not mark the resource as edited
+		// outside config (Pulumi's provider is bridged from this one and sends it too).
+		req.Header.Set("x-config-apply", "terraform")
+	}
 	hc := c.HTTP
 	if hc == nil {
 		hc = http.DefaultClient
