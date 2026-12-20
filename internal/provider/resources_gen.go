@@ -11,12 +11,15 @@ import (
 func generatedResources() []func() resource.Resource {
 	return []func() resource.Resource{
 		newAccountExportScheduleResource,
+		newAlertChannelResource,
+		newAlertRuleResource,
 		newAnalyticsMonitorResource,
 		newAspectOverrideResource,
 		newAudienceDestinationResource,
 		newAudienceResource,
 		newCatalogFeedResource,
 		newCatalogResource,
+		newCompletenessSetResource,
 		newComputedTraitResource,
 		newConnectorSourceResource,
 		newConsentCategoryMapResource,
@@ -28,6 +31,7 @@ func generatedResources() []func() resource.Resource {
 		newDestinationResource,
 		newEventPolicyResource,
 		newExperimentResource,
+		newExplainTemplateResource,
 		newFlagResource,
 		newFunctionDestinationResource,
 		newHTTPDestinationResource,
