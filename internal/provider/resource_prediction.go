@@ -27,6 +27,8 @@ func newPredictionResource() resource.Resource {
 			{tf: "classes", api: "classes", kind: kStrings, desc: "kind next_event: 2 to 20 events; the model says which comes first within horizon_days (none when none does)."},
 			{tf: "uplift", api: "uplift", kind: kJSON, desc: "kind uplift: {journey_id, goal_event} as JSON (use jsonencode). The journey must have holdout_pct."},
 			{tf: "label", api: "label", kind: kJSON, desc: "What the model predicts as JSON (use jsonencode): {any_of = [{event, where = [{path, op, value}]}], absent}. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with absent. Leave it out to keep label_event."},
+			{tf: "anchor_event", api: "anchor_event", desc: "Score each person from their own first occurrence of this event (or the milestone of this key) instead of from the same moment for everyone; needs anchor_observe_hours. A binary person model only."},
+			{tf: "anchor_observe_hours", api: "anchor_observe_hours", kind: kNumber, desc: "With anchor_event: the hours after the anchor that the features are read from (1 to 720); a person is scored once this window has closed, while the horizon is still open."},
 			{tf: "population_audience_id", api: "population_audience_id", desc: "Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
@@ -46,6 +48,11 @@ func newPredictionResource() resource.Resource {
 				out["population_audience_id"] = id
 			}
 			delete(out, "population")
+			// the API stores {event, observe_hours}; the resource exposes the two parts
+			if an, ok := spec["anchor"].(map[string]any); ok {
+				out["anchor_event"], out["anchor_observe_hours"] = an["event"], an["observe_hours"]
+			}
+			delete(out, "anchor")
 			return out, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -58,6 +65,12 @@ func newPredictionResource() resource.Resource {
 			if id, ok := spec["population_audience_id"]; ok {
 				delete(spec, "population_audience_id")
 				spec["population"] = vals{"audience_id": id}
+			}
+			if ev, ok := spec["anchor_event"]; ok {
+				hours := spec["anchor_observe_hours"]
+				delete(spec, "anchor_event")
+				delete(spec, "anchor_observe_hours")
+				spec["anchor"] = vals{"event": ev, "observe_hours": hours}
 			}
 			return nil, c.Do(ctx, http.MethodPost, "predictions", nil, vals{"orgId": c.Org, "spec": spec}, nil)
 		},
