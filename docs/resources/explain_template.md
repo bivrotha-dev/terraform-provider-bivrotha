@@ -30,6 +30,6 @@ resource "bivrotha_explain_template" "popular_es" {
 ## Schema
 
 - `locale` (String, Required, forces replacement) en, es, fr, de, it, pt, nl or ja.
-- `code` (String, Required, forces replacement) interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, or rec.<reason code> such as rec.popular.
+- `code` (String, Required, forces replacement) interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, aspect_derived, aspect_implied, aspect_affinity, or rec.<reason code> such as rec.popular.
 - `other` (String, Required) The sentence; for a code that names a count, the form for every count but one.
 - `one` (String) The sentence for a count of one; only for a code that names a count (interest_events, rec.interest_counted).
