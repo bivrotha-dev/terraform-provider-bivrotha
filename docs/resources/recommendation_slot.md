@@ -42,6 +42,8 @@ resource "bivrotha_recommendation_slot" "home" {
 - `attribution` (String, Optional) JSON: `clickWindowDays` 1-30 (default 7) and `viewWindowDays` 0-30 (default 1; 0 turns view-through off): how long after a click or a view a purchase still counts for the slot.
 - `goals` (String, Optional) JSON list of at most 10 `{event, match}`: events that count as a conversion of the slot besides a purchase, each reported as its own rate. `match` is `item` or `owner`; write it out, the API answers it with its default `item`.
 - `primary_goal` (String, Optional) Default `click`. The goal the report's lift is computed on: `click`, `purchase` or the `event` of one of the goals.
+- `paging` (Boolean, Optional) `true` stores the ranked list of every first call (up to 1000 items) so `nextCursor` pages through it. Unset: false. A request's own `paging` wins.
+- `mix` (String, Optional) JSON (use `jsonencode`): a list of 2 to 5 `{strategy, share, itemId, itemIds, segmentId}` blended into one list by share, used instead of `strategy`. A flag variant that maps to a strategy replaces it. A request's own `strategy` or `mix` wins.
 
 ### Read-Only
 
