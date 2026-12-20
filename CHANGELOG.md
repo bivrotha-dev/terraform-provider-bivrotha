@@ -7,6 +7,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Added
 
 - `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
+- Resources `bivrotha_webhook`, `bivrotha_report`, `bivrotha_dashboard`, `bivrotha_role`, `bivrotha_retention_policy`, `bivrotha_hostname`, `bivrotha_alert_channel`, `bivrotha_journey_settings` and `bivrotha_api_key` (DX-67): the kinds `bivrotha apply` already reads from the file. `bivrotha_api_key` manages the metadata of a key (create adopts the live key of that name; the secret is never in state); `bivrotha_alert_channel.target` is write-only.
 - `bivrotha_org` has `support_access` (`allowed`, `on_approval` or `never`, default `on_approval`): whether Bivrotha staff may ask for time-boxed access to the org. Applying sets it; every request and use is in the audit log as `operator.*`.
 - `bivrotha_warehouse_export` takes `include` (the profile sections each row holds), `include_derived`, `csv_formula_guard` and `contract_version` (the column contract the files follow; changing it moves the export in place).
 - Resources `bivrotha_service_account` (POST/PATCH/DELETE `/api/v1/service-accounts`; tokens stay with the CLI and API) and `bivrotha_scim_group_mappings` (GET/PUT `/api/v1/scim/group-mappings`; one per org). `bivrotha_member` takes `purposes` and `collaboration_id`.

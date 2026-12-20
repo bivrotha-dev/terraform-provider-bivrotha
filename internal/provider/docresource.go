@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"reflect"
@@ -50,6 +51,11 @@ type field struct {
 }
 
 type vals = map[string]any
+
+// keptErr is returned by a del that left the resource in effect on purpose; destroy turns it into a warning.
+type keptErr string
+
+func (k keptErr) Error() string { return string(k) }
 
 type docResource struct {
 	base
@@ -314,6 +320,11 @@ func (r *docResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	v, _, err := r.apiVals(req.State.Raw)
 	if err == nil && r.del != nil {
 		err = r.del(ctx, r.c, v)
+	}
+	var kept keptErr
+	if errors.As(err, &kept) {
+		resp.Diagnostics.AddWarning("Destroy of "+r.typ, kept.Error())
+		return
 	}
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete "+r.typ+" failed", err.Error())
