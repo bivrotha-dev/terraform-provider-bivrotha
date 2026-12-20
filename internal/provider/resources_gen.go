@@ -21,6 +21,7 @@ func generatedResources() []func() resource.Resource {
 		newBillingLimitsResource,
 		newCatalogFeedResource,
 		newCatalogResource,
+		newCompletenessSetResource,
 		newComputedTraitResource,
 		newConnectorInboundResource,
 		newConnectorSourceResource,
