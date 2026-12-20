@@ -33,7 +33,9 @@ resource "bivrotha_connector_source" "stripe" {
 - `secret` (String, Required, Sensitive) Webhook signing secret (write-only).
 - `api_token` (String, Optional, Sensitive) Write-only.
 - `purposes` (List of String, Optional)
-- `mapping` (String, Optional) JSON, write-only.
+- `mapping` (String, Optional) JSON, write-only. With `preset`, its keys override the preset's.
+- `preset` (String, Optional, forces replacement) Generic connector: the id of a catalog webhook preset; its mapping is read from `GET /api/v1/integrations`. Write-only.
+- `subject_metadata_key` (String, Optional, forces replacement) Billing connectors: the metadata key of the provider's object that holds your own account id (default `bivrotha_account_id`). Write-only.
 
 ### Read-Only
 
