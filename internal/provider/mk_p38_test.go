@@ -31,7 +31,7 @@ func TestCampaignLink(t *testing.T) {
 	ctx := context.Background()
 
 	v := vals{"ref": "abcdef123456", "touchType": "giveaway", "touchId": "g1", "url": "ignored"}
-	if _, err := d.write(ctx, c, v, nil); err != nil || method != http.MethodPost || path != "/links" {
+	if _, err := d.write(ctx, c, v, nil); err != nil || method != http.MethodPost || path != "/api/v1/links" {
 		t.Fatalf("create %s %s %v", method, path, err)
 	}
 	if _, has := last["url"]; has || last["touchType"] != "giveaway" {
@@ -47,7 +47,7 @@ func TestCampaignLink(t *testing.T) {
 	if got, err := d.read(ctx, c, v); err != nil || got != nil {
 		t.Fatalf("an archived link reads as gone: %v %v", got, err)
 	}
-	if err := d.del(ctx, c, v); err != nil || method != http.MethodDelete || path != "/links/abcdef123456" {
+	if err := d.del(ctx, c, v); err != nil || method != http.MethodDelete || path != "/api/v1/links/abcdef123456" {
 		t.Fatalf("delete %s %s %v", method, path, err)
 	}
 }

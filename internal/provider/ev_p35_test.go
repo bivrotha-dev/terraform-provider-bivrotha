@@ -61,12 +61,9 @@ func TestIdentityRulesPerProperty(t *testing.T) {
 	if err := r.del(ctx, c, vals{}); err != nil { // the org's rules are never deleted
 		t.Fatal(err)
 	}
-	want := []string{
-		"POST /api/v1/identity/rules?propertyId=" + prop,
-		"GET /api/v1/identity/rules?propertyId=" + prop,
-		"GET /api/v1/identity/rules?propertyId=" + prop,
-		"DELETE /api/v1/identity/rules?propertyId=" + prop,
-	}
+	// the client sends the org scope as both ?org= and ?orgId= (client.go)
+	q := "/api/v1/identity/rules?org=o&orgId=o&propertyId=" + prop
+	want := []string{"POST " + q, "GET " + q, "GET " + q, "DELETE " + q}
 	if len(calls) != len(want) {
 		t.Fatalf("calls %v", calls)
 	}

@@ -195,7 +195,7 @@ func TestRenameReleasesOldName(t *testing.T) {
 	c.Lock, c.Source = true, "terraform"
 	h := newCRUD(t, c, newSourceResource().(resource.ResourceWithImportState))
 	st := h.create(sourceModel{ID: types.StringUnknown(), Name: s("site"), PropertyID: types.StringNull(), Tags: strSet(),
-		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(), Paused: types.BoolValue(false),
+		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(), Origins: types.SetNull(types.StringType), AppIDs: types.SetNull(types.StringType), AllowedIPs: types.SetNull(types.StringType), Paused: types.BoolValue(false),
 		AllowedEvents: strSet(), SchemaMode: s("reject"), RatePerSecond: types.Int64Value(25),
 		TestMode: types.BoolValue(false), SkewCorrection: types.BoolValue(false)})
 	m := get[sourceModel](t, st)

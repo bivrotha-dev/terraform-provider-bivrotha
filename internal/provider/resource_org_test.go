@@ -14,7 +14,7 @@ func TestOrgContactsBodyDeclaresEveryCategory(t *testing.T) {
 	got := orgContactsBody(vals{"securityContacts": []any{"sec@example.com"}})
 	want := vals{"contacts": vals{
 		"technical": []any{}, "billing": []any{}, "security": []any{"sec@example.com"}, "privacy": []any{},
-	}}
+	}, "reportingCurrency": nil} // EV-52: left out clears it
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v want %v", got, want)
 	}

@@ -12,7 +12,8 @@ func TestAudienceWaitsAndEmit(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newAudienceResource().(resource.ResourceWithImportState))
 	st := h.create(audienceModel{ID: types.StringUnknown(), Name: s("carts"), Definition: s(`{"rule":{"event":"cart"}}`), Purpose: s("analytics"),
-		KMin: types.Int64Value(50), EnterAfterSecs: types.Int64Value(120), ExitGraceSecs: types.Int64Value(30), Emit: s("none")})
+		KMin: types.Int64Value(50), EnterAfterSecs: types.Int64Value(120), ExitGraceSecs: types.Int64Value(30), Emit: s("none"),
+		PropertyIDs: types.ListNull(types.StringType), Webhook: nullAudienceWebhook()})
 	m := get[audienceModel](t, st)
 	row := f.data["audiences"][m.ID.ValueString()]
 	if row["enterAfterSecs"] != float64(120) || row["exitGraceSecs"] != float64(30) || row["emit"] != "none" {

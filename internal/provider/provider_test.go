@@ -443,7 +443,8 @@ func TestDestinationRatePerSec(t *testing.T) {
 func TestAudience(t *testing.T) {
 	_, c := newFake(t)
 	h := newCRUD(t, c, newAudienceResource().(resource.ResourceWithImportState))
-	st := h.create(audienceModel{ID: types.StringUnknown(), Name: s("buyers"), Definition: s(`{ "rule": {"event":"purchase"} }`), Purpose: s("analytics"), KMin: types.Int64Value(50)})
+	st := h.create(audienceModel{ID: types.StringUnknown(), Name: s("buyers"), Definition: s(`{ "rule": {"event":"purchase"} }`), Purpose: s("analytics"), KMin: types.Int64Value(50),
+		PropertyIDs: types.ListNull(types.StringType), Webhook: nullAudienceWebhook()})
 	st, _ = h.read(st)
 	m := get[audienceModel](t, st)
 	if m.Definition.ValueString() != `{ "rule": {"event":"purchase"} }` || m.KMin.ValueInt64() != 50 {
@@ -481,6 +482,13 @@ func TestSchema(t *testing.T) {
 	if _, ok := h.read(st); ok || f.calls[len(f.calls)-2] != "DELETE schemas" {
 		t.Fatalf("not deleted: %v", f.calls)
 	}
+}
+
+// nullAudienceWebhook is an unset `webhook` block, typed as the schema types it.
+func nullAudienceWebhook() types.Object {
+	return types.ObjectNull(map[string]attr.Type{
+		"features": types.StringType, "traits": types.ListType{ElemType: types.StringType}, "event": types.BoolType,
+	})
 }
 
 func strSet(xs ...string) types.Set {
