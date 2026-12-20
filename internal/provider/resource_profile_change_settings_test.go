@@ -10,18 +10,17 @@ func TestProfileChangeSettingsDefaultsMatchTheAPI(t *testing.T) {
 	seen := map[string]bool{}
 	for _, f := range r.fields {
 		seen[f.api] = true
-		if f.api == "models" { // per-model rules have no scalar default: absent is {}
-			if f.kind != kJSON {
-				t.Errorf("models must be a JSON field")
-			}
+		if f.kind == kJSON { // documents have no scalar default: absent is {} or []
 			continue
 		}
 		if d, ok := profileChangeDefaults[f.api]; !ok || d != f.def {
 			t.Errorf("%s: default %v, the API says %v", f.api, f.def, d)
 		}
 	}
-	if !seen["models"] {
-		t.Error("models has no field")
+	for _, k := range []string{"models", "interestRules", "kindsDisabled", "scoreDeltas"} {
+		if !seen[k] {
+			t.Errorf("%s has no field", k)
+		}
 	}
 	for k := range profileChangeDefaults {
 		if !seen[k] {

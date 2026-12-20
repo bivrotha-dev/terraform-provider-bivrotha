@@ -42,6 +42,10 @@ resource "bivrotha_property" "web" {
   property is kept after its last event, 1 to 395. Above 30 only while the visitor's consent receipt is
   live; it cannot exceed the organization's event retention. Left out, the organization default (30)
   applies; removing it clears the setting.
+- `interest_attributes` (String, Optional, updates in place) JSON list of the event attributes that
+  become this property's private interests, `[{"attribute": "era"}, {"attribute": "price", "bands": [25, 75]}]`
+  (at most 12; use `jsonencode`). Left out, the organization's list (`bivrotha_interest_settings`; default
+  category and brand) applies; removing it hands the property back to it. `size` and sensitive terms are refused.
 
 ### Read-Only
 

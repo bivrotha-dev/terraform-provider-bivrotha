@@ -2,7 +2,9 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"reflect"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -37,6 +39,8 @@ type propertyModel struct {
 	Timezone types.String `tfsdk:"timezone"`
 	// GuestRetentionDays (PF-21): days an anonymous profile of the property is kept; null follows the org default.
 	GuestRetentionDays types.Int64 `tfsdk:"guest_retention_days"`
+	// InterestAttributes (PF-37): JSON list of the event attributes that become the property's private interests; null follows the org's list.
+	InterestAttributes types.String `tfsdk:"interest_attributes"`
 }
 
 func newPropertyResource() resource.Resource { return &propertyResource{} }
@@ -83,6 +87,11 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Description: "Days an anonymous (guest) profile of this property is kept after its last event, 1 to 395. " +
 					"Above 30 only while the visitor's consent receipt is live; cannot exceed the organization's event " +
 					"retention. Omit it to follow the organization default (30)."},
+			"interest_attributes": schema.StringAttribute{Optional: true,
+				Description: "JSON list of the event attributes that become this property's private interests, " +
+					"[{\"attribute\": \"era\"}, {\"attribute\": \"price\", \"bands\": [25, 75]}] (at most 12; use jsonencode). " +
+					"Omit it to follow the organization's list (bivrotha_interest_settings; default category and brand). " +
+					"`size` and sensitive terms are refused."},
 		},
 	}
 }
@@ -100,6 +109,41 @@ func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	if d, ok := row["guestRetentionDays"].(float64); ok {
 		m.GuestRetentionDays = types.Int64Value(int64(d))
 	}
+	m.fillInterestAttributes(row)
+}
+
+// fillInterestAttributes reads the property's own list back: null while it inherits the org's, and the
+// configured text when it means the same list (so formatting never shows as a change).
+func (m *propertyModel) fillInterestAttributes(row map[string]any) {
+	if _, listed := row["interestAttributesInherited"]; !listed {
+		return // a list row carries no interest attributes: keep what the plan or state holds
+	}
+	if inherited, _ := row["interestAttributesInherited"].(bool); inherited || row["interestAttributes"] == nil {
+		m.InterestAttributes = types.StringNull()
+		return
+	}
+	if !m.InterestAttributes.IsNull() && !m.InterestAttributes.IsUnknown() {
+		var prior any
+		if json.Unmarshal([]byte(m.InterestAttributes.ValueString()), &prior) == nil && reflect.DeepEqual(prior, row["interestAttributes"]) {
+			return
+		}
+	}
+	b, _ := json.Marshal(row["interestAttributes"])
+	m.InterestAttributes = types.StringValue(string(b))
+}
+
+// interestAttributes adds the list to a write body: the parsed JSON, or null (follow the org) when unset.
+func (m *propertyModel) interestAttributes(body map[string]any) error {
+	body["interestAttributes"] = nil
+	if m.InterestAttributes.IsNull() || m.InterestAttributes.IsUnknown() {
+		return nil
+	}
+	var list []any
+	if err := json.Unmarshal([]byte(m.InterestAttributes.ValueString()), &list); err != nil {
+		return err
+	}
+	body["interestAttributes"] = list
+	return nil
 }
 
 // proxies adds trusted_proxies to a write body when the plan sets it.
@@ -145,6 +189,18 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 			return
 		}
 	}
+	// the create body does not take the interest attributes either
+	if !m.InterestAttributes.IsNull() && !m.InterestAttributes.IsUnknown() {
+		put := map[string]any{}
+		if err := m.interestAttributes(put); err != nil {
+			resp.Diagnostics.AddError("interest_attributes must be a JSON list", err.Error())
+			return
+		}
+		if err := r.c.Do(ctx, http.MethodPut, "properties/"+str(row, "id").ValueString(), nil, put, &row); err != nil {
+			resp.Diagnostics.AddError("Set interest attributes failed", err.Error())
+			return
+		}
+	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	if !resp.Diagnostics.HasError() {
@@ -166,6 +222,11 @@ func (r *propertyResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if row == nil {
 		resp.State.RemoveResource(ctx)
 		return
+	}
+	// the list row has no interest attributes: the item route carries the property's list (PF-37)
+	var one map[string]any
+	if err := r.c.Do(ctx, http.MethodGet, "properties/"+m.ID.ValueString(), nil, nil, &one); err == nil {
+		row["interestAttributes"], row["interestAttributesInherited"] = one["interestAttributes"], one["interestAttributesInherited"]
 	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
@@ -190,6 +251,11 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 	body["guestRetentionDays"] = nil
 	if !m.GuestRetentionDays.IsNull() && !m.GuestRetentionDays.IsUnknown() {
 		body["guestRetentionDays"] = m.GuestRetentionDays.ValueInt64()
+	}
+	// null follows the org's list again
+	if err := m.interestAttributes(body); err != nil {
+		resp.Diagnostics.AddError("interest_attributes must be a JSON list", err.Error())
+		return
 	}
 	var row map[string]any
 	if err := r.c.Do(ctx, http.MethodPut, "properties/"+st.ID.ValueString(), nil, body, &row); err != nil {
