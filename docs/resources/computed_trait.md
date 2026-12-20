@@ -40,7 +40,11 @@ resource "bivrotha_computed_trait" "orders_30d" {
 - `k` (Number, Optional) top_k: values reported, 1-20 (default 5).
 - `ratio` (String, Optional) agg ratio: JSON `{numerator, denominator}`, two other traits.
 - `currency` (String, Optional) Keep only amounts in this currency (ISO 4217).
-- `convert` (Boolean, Optional) With `currency`: convert other currencies at the stored rates.
+- `convert` (Boolean, Optional) With `currency`: convert other currencies at the rate of the day of each event.
+- `net` (Boolean, Optional) Net of refunds: refunds are taken off the amount of their purchase (sum, avg, min, max, first or last over a `field`).
+- `property_ids` (String, Optional) JSON list (`jsonencode`) of 1-20 property ids: count only the events of these properties.
+- `source_names` (String, Optional) JSON list (`jsonencode`) of 1-20 source names: count only the events these sources sent.
+- `aspect` (String, Optional) Standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate.
 - `field` (String, Optional) Event field aggregated.
 - `where` (String, Optional) JSON list of {path, op, value}.
 
