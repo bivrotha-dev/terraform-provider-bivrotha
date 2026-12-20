@@ -56,6 +56,21 @@ func TestLookalikeConfigBodyCarriesTheValueStream(t *testing.T) {
 	}
 }
 
+// RC-97: the vector schema is sent when set, left out when not, and only lk.v1 or lk.v2 is accepted.
+func TestLookalikeConfigBodyCarriesTheSchema(t *testing.T) {
+	got, err := lookalikeConfigBody(vals{"k": 100.0, "horizonDays": 30.0, "schema": "lk.v2"})
+	if err != nil || got["schema"] != "lk.v2" {
+		t.Fatalf("%v %v", got, err)
+	}
+	got, err = lookalikeConfigBody(vals{"k": 100.0, "horizonDays": 30.0})
+	if _, has := got["schema"]; err != nil || has {
+		t.Fatalf("%v %v", got, err)
+	}
+	if _, err := lookalikeConfigBody(vals{"k": 100.0, "horizonDays": 30.0, "schema": "lk.v3"}); err == nil {
+		t.Fatal("lk.v3: want error")
+	}
+}
+
 type rec struct {
 	method, path string
 	body         any
