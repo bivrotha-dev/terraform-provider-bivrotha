@@ -124,6 +124,7 @@ var managedKinds = map[string]managedKind{
 	"journey":                 {"journeys", keyName},
 	"journey_settings":        {"journeySettings", keyConst("default")},
 	"lookalike_config":        {"lookalike", keyConst("default")},
+	"lookalike_url_map":       {"lookalikeUrlMap", keyConst("default")},
 	"member":                  {"users", func(v vals) string { return sv(v, "email") + "@" + orElse(sv(v, "propertyId"), "*") }},
 	"member_policy":           {"memberPolicy", keyConst("default")},
 	"milestones":              {"milestones", keyConst("default")},
