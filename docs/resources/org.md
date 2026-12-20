@@ -23,6 +23,7 @@ resource "bivrotha_org" "this" {
 
 ## Schema
 
+- `reporting_currency` (String) EV-52: the ISO 4217 currency events are also stored and reported in (revenue totals, lifetime value, lookalike seeds). A code with no daily rate is refused (unknown_currency). Left out, none is set.
 - `support_access` (String) Whether Bivrotha staff may ask for access to this org: allowed (a time-boxed grant is active at once), on_approval (an owner approves each grant; the default) or never. A break-glass grant approved by two operators works under every setting and is always flagged. Every request and use is in the audit log as operator.*.
 - `technical_contacts` (List of String) Deprecations, incidents, API key expiry and index status (up to 10 emails).
 - `billing_contacts` (List of String) Quota warnings at 80, 95 and 100 percent, and invoices (up to 10 emails).

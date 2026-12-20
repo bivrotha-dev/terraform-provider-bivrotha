@@ -36,6 +36,7 @@ func generatedResources() []func() resource.Resource {
 		newDashboardResource,
 		newDestinationResource,
 		newEventPolicyResource,
+		newEventUnitResource,
 		newExperimentResource,
 		newExplainTemplateResource,
 		newFlagResource,
