@@ -36,6 +36,7 @@ resource "bivrotha_catalog" "shop" {
 - `sell_score` (String (JSON), Optional) Sell-through score (MK-38): {enabled, horizonDays} with horizonDays 7-90 (default 30). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting.
 - `sold_retention_days` (Number, Optional) Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365. Default 90.
 - `stock_from_events` (Boolean, Optional) When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold. Default false. Restock with PATCH `/catalogs/items`.
+- `replace_max_delete_share` (Number, Optional) The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 `replace_would_delete_too_much`. Default 0.5.
 
 ### Read-Only
 
