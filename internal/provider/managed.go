@@ -143,6 +143,7 @@ var managedKinds = map[string]managedKind{
 	"property_origins":        {"propertyOrigins", keyProperty},
 	"property_write_proof":    {"propertyWriteProof", keyProperty},
 	"report":                  {"reports", keyName},
+	"risk_flag_key":           {"riskFlagKeys", func(v vals) string { return sv(v, "key") }},
 	"recommend_settings":      {"recommend_settings", keyConst("default")},
 	"recommendation_slot":     {"recommendationSlots", keyName},
 	"rights_policy":           {"rightsPolicy", keyConst("default")},
