@@ -46,12 +46,33 @@ resource "bivrotha_audience" "store_savers" {
 }
 ```
 
+A static list with a webhook that names the event and one trait:
+
+```terraform
+resource "bivrotha_audience" "vip_list" {
+  name  = "vip-list"
+  kind  = "static"
+  usage = "first_party"
+  k_min = 1
+
+  webhook = {
+    features = "none"
+    traits   = ["plan"]
+  }
+}
+```
+
 ## Schema
 
 ### Arguments
 
 - `name` (String, Required) Unique name.
-- `definition` (String, Required) Audience definition v2 as JSON, use `jsonencode`. JSON Schema: `GET /api/v1/audiences/schema`. Windows are in days or exact seconds (`window_secs`, `within_secs`, 60 s to 31 days); a rule that is true for everyone or no one is refused.
+- `definition` (String, Required unless `kind` is `static`) Audience definition v2 as JSON, use `jsonencode`. JSON Schema: `GET /api/v1/audiences/schema`. Windows are in days or exact seconds (`window_secs`, `within_secs`, 60 s to 31 days); a rule that is true for everyone or no one is refused.
+- `kind` (String, Optional) `dynamic` (default: members come from `definition`) or `static` (a list: no definition; members are added by hand, by file or with `bivrotha audience members add`, and leave only when removed or expired). Fixed at creation: changing it replaces the audience.
+- `webhook` (Attributes, Optional) What the audience_entered / audience_exited webhooks of this audience carry. Left out: every feature, no traits, the event.
+  - `features` (String, Optional) What `profile.features` carries: `all` (default), `none`, or a JSON array of feature keys (use `jsonencode`).
+  - `traits` (List of String, Optional) Trait paths put in `profile.traits`, at most 50. Only values the audience's purpose may read are sent.
+  - `event` (Boolean, Optional) Whether the webhooks carry the event that caused the change. Defaults to true.
 - `purpose` (String, Optional) Defaults to `analytics`.
 - `usage` (String, Optional) `first_party`, `export`, `advertising` or `network`. Defaults to `export`. Only `first_party` allows `k_min` below 50.
 - `k_min` (Number, Optional) Minimum audience size. Defaults to 50.

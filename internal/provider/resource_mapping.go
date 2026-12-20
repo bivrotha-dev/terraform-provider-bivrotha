@@ -29,8 +29,9 @@ func newMappingResource() resource.Resource {
 			"`match` limits the rule to some values (exactly one of `equals`, `oneOf` with up to 200 values, " +
 			"`prefix` or `contains`; compared without case, spacing or punctuation); without it the rule applies " +
 			"to every value. Rules are tried in the order equals, oneOf, prefix, contains, any: the first match " +
-			"wins. A rule with the same match as another of the field replaces it. The API has no mapping removal " +
-			"yet: destroy forgets the rule in state and leaves it in effect.",
+			"wins. A rule with the same match as another of the field replaces it. The API removes the mappings of a " +
+			"field together: destroy removes them when this is the field's only rule, and otherwise forgets the rule in " +
+			"state and leaves it in effect.",
 		fields: []field{
 			{tf: "event_name", api: "eventName", required: true, replace: true, desc: "The event the field belongs to."},
 			{tf: "source_path", api: "sourcePath", required: true, replace: true, desc: "JSON pointer of the field, e.g. /category."},
@@ -85,8 +86,20 @@ func newMappingResource() resource.Resource {
 			}
 			return out, nil
 		},
-		del: func(context.Context, *Client, vals) error { return nil },
-		deleteNote: "The management API has no mapping removal yet; the rule stays in effect. " +
-			"Replace it with another rule of the same match to change what it means.",
+		del: func(ctx context.Context, c *Client, v vals) error {
+			var rows []vals
+			if err := c.Do(ctx, http.MethodGet, "mappings", q("event", sv(v, "eventName")), nil, &rows); err != nil {
+				return err
+			}
+			for _, r := range rows {
+				if sv(r, "sourcePath") == sv(v, "sourcePath") && matchKey(r["match"]) != matchKey(v["match"]) {
+					// DELETE /mappings removes every rule of the field, so it is not sent while others remain
+					return keptErr("The management API removes the mappings of a field together, and other rules of " +
+						sv(v, "sourcePath") + " remain; this rule stays in effect. Destroy the field's other rules too, " +
+						"or replace this one with another rule of the same match.")
+				}
+			}
+			return c.Do(ctx, http.MethodDelete, "mappings", q("event", sv(v, "eventName"), "sourcePath", sv(v, "sourcePath")), nil, nil)
+		},
 	}
 }

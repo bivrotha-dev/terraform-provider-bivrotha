@@ -25,6 +25,12 @@ type Client struct {
 	// ApprovalID is sent as x-config-approval on writes, so an approval policy lets sensitive
 	// kinds (consent, destinations, connectors, users, handoff) through (CFG-8).
 	ApprovalID string
+
+	// Lock and Source describe the config state rows the provider writes (DX-71, managed.go): whether
+	// the dashboard may edit the resources, and the label (`terraform`, `pulumi`, optionally
+	// `<tool>:<detail>`) shown as "managed by".
+	Lock   bool
+	Source string
 }
 
 // checkToken refuses a property key where a management token is expected (DX-11). The management
@@ -109,7 +115,7 @@ func (c *Client) send(ctx context.Context, method, path string, query url.Values
 	if method != http.MethodGet {
 		// DX-68: the write is the apply itself, so the server does not mark the resource as edited
 		// outside config (Pulumi's provider is bridged from this one and sends it too).
-		req.Header.Set("x-config-apply", "terraform")
+		req.Header.Set("x-config-apply", c.tool())
 	}
 	hc := c.HTTP
 	if hc == nil {

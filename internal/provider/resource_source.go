@@ -195,6 +195,9 @@ func (r *sourceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "sources", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *sourceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -231,6 +234,13 @@ func (r *sourceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	m.WriteKey = st.WriteKey
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		// a rename moves the row: release the old name first, or it stays locked for good
+		if st.Name.ValueString() != m.Name.ValueString() {
+			r.releaseOne(ctx, &resp.Diagnostics, "sources", st.Name.ValueString())
+		}
+		r.markOne(ctx, &resp.Diagnostics, "sources", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *sourceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -238,6 +248,9 @@ func (r *sourceResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
 	if err := r.c.Do(ctx, http.MethodDelete, "sources/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete source failed", err.Error())
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "sources", m.Name.ValueString())
 	}
 }
 

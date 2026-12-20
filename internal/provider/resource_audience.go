@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -16,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
 // POST/GET /audiences, PUT/DELETE /audiences/{id}. Destroy sends force=1 only with force_destroy (AJ-21).
@@ -44,6 +46,17 @@ type audienceModel struct {
 	ActivationRole types.String `tfsdk:"activation_role"`
 	// Parameter (MK-9): `group` evaluates the definition once per group.
 	Parameter types.String `tfsdk:"parameter"`
+	// Kind (AJ-26): dynamic (a rule) or static (a list of members added by hand or by file).
+	Kind types.String `tfsdk:"kind"`
+	// Webhook (AJ-30) chooses what the audience_entered / audience_exited webhooks carry.
+	Webhook types.Object `tfsdk:"webhook"`
+}
+
+// audienceWebhookModel is the `webhook` block: features, traits and event.
+type audienceWebhookModel struct {
+	Features types.String `tfsdk:"features"`
+	Traits   types.List   `tfsdk:"traits"`
+	Event    types.Bool   `tfsdk:"event"`
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
@@ -58,16 +71,26 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "An audience (segment) definition.",
 		Attributes: map[string]schema.Attribute{
-			"id":              computedStr("Audience id."),
-			"dashboard_url":   dashboardURLAttr(),
-			"name":            schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition":      schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
-			"purpose":         schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
-			"usage":           schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
-			"k_min":           schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
 			"unit":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
 			"group_kind":      schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
 			"activation_role": schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
+			"id":              computedStr("Audience id."),
+			"dashboard_url":   dashboardURLAttr(),
+			"name":            schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition":      schema.StringAttribute{Optional: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema. Required unless kind is static, which has none."},
+			"kind":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("dynamic"), PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "dynamic (default: members come from definition) or static (a list: members are added by hand or by file and never evaluated). Fixed at creation; changing it replaces the audience."},
+			"webhook": schema.SingleNestedAttribute{
+				Optional:    true,
+				Description: "AJ-30: what the audience_entered / audience_exited webhooks of this audience carry. Left out: every feature, no traits, the event.",
+				Attributes: map[string]schema.Attribute{
+					"features": schema.StringAttribute{Optional: true, Description: "What `profile.features` carries: `all` (default), `none`, or a JSON array of feature keys (use `jsonencode`)."},
+					"traits":   schema.ListAttribute{Optional: true, ElementType: types.StringType, Description: "Trait paths (a key, or key.path into its value) put in `profile.traits`, at most 50. Only values the audience's purpose may read are sent."},
+					"event":    schema.BoolAttribute{Optional: true, Description: "Whether the webhooks carry the event that caused the change. Defaults to true."},
+				},
+			},
+			"purpose": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"usage":   schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
+			"k_min":   schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
 			"parameter": schema.StringAttribute{Optional: true, Description: "group: evaluate the one definition once per group (a store, a team), so each person is a member per group; the definition marks the event and sequence rules that read the group with \"group\": \"$group\". Fixed when the audience is created: changing it replaces the audience. Same as \"parameter\" inside the definition JSON; set one of the two.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
 			"enter_after_secs": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must match before entering (0 = at once, at most 604800). A person who stops matching sooner never enters and no audience_entered is sent."},
@@ -105,7 +128,12 @@ func (m *audienceModel) fill(row map[string]any) {
 			m.Parameter = types.StringNull()
 		}
 	}
-	m.Definition = audienceDefinition(m.Definition, live)
+	if live != nil {
+		m.Definition = audienceDefinition(m.Definition, live)
+	}
+	if k, ok := row["kind"].(string); ok {
+		m.Kind = types.StringValue(k)
+	}
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
 	}
@@ -127,12 +155,22 @@ func (m *audienceModel) fill(row map[string]any) {
 }
 
 func (r *audienceResource) write(ctx context.Context, method, p string, m *audienceModel, diags *diag.Diagnostics) error {
-	def, err := parseJSONObject(m.Definition)
-	if err != nil {
-		return err
-	}
 	var row map[string]any
-	body := map[string]any{"name": m.Name.ValueString(), "definition": def, "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
+	body := map[string]any{"name": m.Name.ValueString(), "purpose": m.Purpose.ValueString(), "kMin": m.KMin.ValueInt64()}
+	if m.Kind.ValueString() == "static" {
+		body["kind"] = "static"
+	} else {
+		def, err := parseJSONObject(m.Definition)
+		if err != nil {
+			return err
+		}
+		body["definition"] = def
+	}
+	if hook, err := m.webhook(ctx); err != nil {
+		return err
+	} else if hook != nil {
+		body["webhook"] = hook
+	}
 	if u := m.Usage.ValueString(); u != "" {
 		body["usage"] = u
 	}
@@ -168,6 +206,41 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	return nil
 }
 
+// webhook is the `webhook` object of the request (AJ-30), nil when none of its settings is given.
+func (m *audienceModel) webhook(ctx context.Context) (map[string]any, error) {
+	if m.Webhook.IsNull() || m.Webhook.IsUnknown() {
+		return nil, nil
+	}
+	var w audienceWebhookModel
+	if d := m.Webhook.As(ctx, &w, basetypes.ObjectAsOptions{}); d.HasError() {
+		return nil, fmt.Errorf("webhook: %s", d.Errors()[0].Detail())
+	}
+	hook := map[string]any{}
+	if f := w.Features.ValueString(); f == "all" || f == "none" {
+		hook["features"] = f
+	} else if f != "" {
+		var keys []any
+		if err := json.Unmarshal([]byte(f), &keys); err != nil {
+			return nil, fmt.Errorf("webhook.features must be all, none or a JSON array of feature keys: %w", err)
+		}
+		hook["features"] = keys
+	}
+	if !w.Traits.IsNull() && !w.Traits.IsUnknown() {
+		var traits []string
+		if d := w.Traits.ElementsAs(ctx, &traits, false); d.HasError() {
+			return nil, fmt.Errorf("webhook.traits must be a list of trait paths")
+		}
+		hook["traits"] = traits
+	}
+	if !w.Event.IsNull() && !w.Event.IsUnknown() {
+		hook["event"] = w.Event.ValueBool()
+	}
+	if len(hook) == 0 {
+		return nil, nil
+	}
+	return hook, nil
+}
+
 // ModifyPlan shows at plan time the same warnings apply would (AJ-14), from POST /audiences/preview.
 // Advisory only: a preview that cannot be had (no token yet, engine down, a value still unknown)
 // leaves the plan as it is.
@@ -176,7 +249,7 @@ func (r *audienceResource) ModifyPlan(ctx context.Context, req resource.ModifyPl
 		return
 	}
 	var m audienceModel
-	if resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...); resp.Diagnostics.HasError() || m.Definition.IsUnknown() || m.Definition.IsNull() {
+	if resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...); resp.Diagnostics.HasError() || m.Definition.IsUnknown() || m.Definition.IsNull() || m.Kind.ValueString() == "static" {
 		return
 	}
 	def, err := parseJSONObject(m.Definition)
@@ -211,6 +284,9 @@ func (r *audienceResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "audiences", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *audienceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -245,6 +321,13 @@ func (r *audienceResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		// a rename moves the row: release the old name first, or it stays locked for good
+		if st.Name.ValueString() != m.Name.ValueString() {
+			r.releaseOne(ctx, &resp.Diagnostics, "audiences", st.Name.ValueString())
+		}
+		r.markOne(ctx, &resp.Diagnostics, "audiences", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -256,6 +339,9 @@ func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteReques
 	}
 	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), q, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete audience failed", err.Error())
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "audiences", m.Name.ValueString())
 	}
 }
 

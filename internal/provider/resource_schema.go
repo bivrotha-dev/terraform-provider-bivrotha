@@ -95,6 +95,9 @@ func (r *schemaResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "schemas", schemaKey(m.PropertyID.ValueString(), m.EventName.ValueString()), m.ID.ValueString())
+	}
 }
 
 func (r *schemaResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -108,6 +111,9 @@ func (r *schemaResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "schemas", schemaKey(m.PropertyID.ValueString(), m.EventName.ValueString()), m.ID.ValueString())
+	}
 }
 
 // getSchema reads the property's own schema of the event (property set) or the org-wide one. The
@@ -166,6 +172,9 @@ func (r *schemaResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	var ae *APIError
 	if err != nil && !(errors.As(err, &ae) && ae.Status == http.StatusNotFound) {
 		resp.Diagnostics.AddError("Delete schema failed", err.Error())
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "schemas", schemaKey(m.PropertyID.ValueString(), m.EventName.ValueString()))
 	}
 }
 

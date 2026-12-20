@@ -3,10 +3,12 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"reflect"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -50,6 +52,11 @@ type field struct {
 }
 
 type vals = map[string]any
+
+// keptErr is returned by a del that left the resource in effect on purpose; destroy turns it into a warning.
+type keptErr string
+
+func (k keptErr) Error() string { return string(k) }
 
 type docResource struct {
 	base
@@ -247,12 +254,28 @@ func (r *docResource) idOf(v vals, row vals) string {
 	return fmt.Sprint(v["$id"])
 }
 
+// mark registers the resource in the config safety net (DX-71); a type without a config kind is skipped.
+func (r *docResource) mark(ctx context.Context, v vals, diags *diag.Diagnostics) {
+	mk, ok := managedKinds[r.typ]
+	if !ok {
+		return
+	}
+	body := vals{}
+	for _, f := range r.fields { // a secret never reaches the digest
+		if x, has := v[f.api]; has && !f.sensitive && !f.writeOnly {
+			body[f.api] = x
+		}
+	}
+	managedWarn(diags, r.typ, r.c.markManaged(ctx, mk.kind, mk.key(v), body))
+}
+
 func (r *docResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	v, cur, err := r.apiVals(req.Plan.Raw)
 	if err == nil {
 		var row vals
 		if row, err = r.write(ctx, r.c, v, nil); err == nil {
 			resp.State.Raw = r.stateFrom(req.Plan.Raw.Type(), cur, row, r.idOf(v, row), false)
+			r.mark(ctx, v, &resp.Diagnostics)
 			return
 		}
 	}
@@ -308,6 +331,7 @@ func (r *docResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 	resp.State.Raw = r.stateFrom(req.Plan.Raw.Type(), cur, row, r.idOf(v, row), false)
+	r.mark(ctx, v, &resp.Diagnostics)
 }
 
 func (r *docResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -315,12 +339,20 @@ func (r *docResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	if err == nil && r.del != nil {
 		err = r.del(ctx, r.c, v)
 	}
+	var kept keptErr
+	if errors.As(err, &kept) {
+		resp.Diagnostics.AddWarning("Destroy of "+r.typ, kept.Error())
+		return
+	}
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete "+r.typ+" failed", err.Error())
 		return
 	}
 	if r.deleteNote != "" {
 		resp.Diagnostics.AddWarning("Destroy of "+r.typ, r.deleteNote)
+	}
+	if mk, ok := managedKinds[r.typ]; ok {
+		managedWarn(&resp.Diagnostics, r.typ, r.c.releaseManaged(ctx, mk.kind, mk.key(v)))
 	}
 }
 

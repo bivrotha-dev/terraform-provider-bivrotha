@@ -347,3 +347,35 @@ func TestRecommendationSlotKeepsTimeoutMs(t *testing.T) {
 		t.Fatalf("timeoutMs lost on read: %v %v", got, err)
 	}
 }
+
+// EV-60: renames and deprecations are read back, and an empty one reads as unset.
+func TestSchemaSettingsRowReadsRenamesAndDeprecations(t *testing.T) {
+	rows := []map[string]any{
+		{"eventName": "item_viewed", "compatibility": "major",
+			"aliases":          []any{"listing_view"},
+			"fieldAliases":     map[string]any{"listing": "item_id"},
+			"deprecated":       map[string]any{"since": "2026-12-19T00:00:00Z", "replacement": "item_seen"},
+			"deprecatedFields": map[string]any{"coupon": map[string]any{"since": "2026-12-19T00:00:00Z"}}},
+		{"eventName": "plain", "compatibility": "major", "aliases": []any{}, "fieldAliases": map[string]any{},
+			"deprecated": nil, "deprecatedFields": map[string]any{}},
+	}
+	got := schemaSettingsRow(rows, "item_viewed")
+	if a, _ := got["aliases"].([]any); len(a) != 1 || a[0] != "listing_view" {
+		t.Fatalf("aliases lost: %v", got)
+	}
+	if m, _ := got["fieldAliases"].(map[string]any); m["listing"] != "item_id" {
+		t.Fatalf("field_aliases lost: %v", got)
+	}
+	if d, _ := got["deprecated"].(map[string]any); d["replacement"] != "item_seen" {
+		t.Fatalf("deprecated lost: %v", got)
+	}
+	if _, ok := got["deprecatedFields"].(map[string]any)["coupon"]; !ok {
+		t.Fatalf("deprecated_fields lost: %v", got)
+	}
+	plain := schemaSettingsRow(rows, "plain")
+	for _, k := range []string{"aliases", "fieldAliases", "deprecated", "deprecatedFields"} {
+		if _, set := plain[k]; set {
+			t.Fatalf("%s should read as unset", k)
+		}
+	}
+}

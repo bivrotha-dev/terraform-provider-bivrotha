@@ -13,9 +13,9 @@ compared without case, spacing or punctuation. Without `match` the rule applies 
 tried in the order equals, oneOf, prefix, contains, any, and the first match wins. A rule with the same
 match as another rule of the field replaces it.
 
-The management API has no mapping removal yet: destroy forgets the rule in state and leaves it in effect.
+The management API removes the mappings of a field together (DELETE `/api/v1/mappings`). Destroy removes them when this rule is the field's only one. When other rules of the field remain, destroy forgets the rule in state, leaves it in effect and warns; destroy the other rules too (the last one removes the field's mappings).
 
-API: PUT `/api/v1/mappings`, read via GET `/api/v1/mappings?event=`.
+API: PUT/DELETE `/api/v1/mappings`, read via GET `/api/v1/mappings?event=`.
 
 Import with `<event>|<source path>|<match as JSON>`, e.g.
 `terraform import bivrotha_mapping.sneakers 'listing_viewed|/category|{"oneOf":["boots","clogs","sneakers"]}'`.
