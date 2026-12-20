@@ -1,0 +1,1 @@
+terraform import bivrotha_attribution_settings.this attribution_settings
