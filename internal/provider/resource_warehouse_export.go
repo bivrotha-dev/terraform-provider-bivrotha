@@ -14,7 +14,7 @@ func newWarehouseExportResource() resource.Resource {
 		fields: []field{
 			{tf: "name", api: "name", required: true, replace: true, desc: "Export name."},
 			{tf: "connection_id", api: "connectionId", required: true, replace: true, desc: "Warehouse connection id."},
-			{tf: "dataset", api: "dataset", required: true, replace: true, desc: "events, profiles, audience_membership, consent_receipts, event_changes or erasures."},
+			{tf: "dataset", api: "dataset", required: true, replace: true, desc: "events, profiles, audience_membership, consent_receipts, event_changes, erasures or prediction_scores."},
 			{tf: "format", api: "format", def: "ndjson.gz", replace: true, desc: "ndjson.gz, csv or parquet (typed columns, see the export schemas)."},
 			{tf: "partition", api: "partition", replace: true, desc: "dt (one folder per UTC day, the API default for a new export) or none."},
 			{tf: "prefix", api: "prefix", def: "", replace: true, desc: "Object key prefix."},
