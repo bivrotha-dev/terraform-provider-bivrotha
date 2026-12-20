@@ -105,6 +105,7 @@ var managedKinds = map[string]managedKind{
 	"catalog_category_map":    {"catalogCategoryMap", func(v vals) string { return sv(v, "category") }},
 	"catalog_feed":            {"catalogFeeds", func(v vals) string { return sv(v, "catalog") + ":" + sv(v, "url") }},
 	"catalog_synonyms":        {"catalogSynonyms", func(v vals) string { return sv(v, "term") }},
+	"catalog_triggers":        {"catalog_triggers", keyConst("default")},
 	"computed_trait":          {"computedTraits", keyName},
 	"connector_source":        {"connectors", func(v vals) string { return sv(v, "connector") + "/" + sv(v, "sourceKey") }},
 	"consent_category_map":    {"consentCategoryMap", keyProperty},
