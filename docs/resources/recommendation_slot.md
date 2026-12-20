@@ -34,6 +34,9 @@ resource "bivrotha_recommendation_slot" "home" {
 - `limit` (Number, Optional) Default 10.
 - `flag_key` (String, Optional)
 - `variant_strategies` (String, Optional) JSON: variant -> strategy.
+- `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.
+- `min_items` (Number, Optional) At most `limit`. Fewer items than this answers no items with fallback `below_min`. Unset: 0. A request's own `minItems` wins.
+- `top_up` (Boolean, Optional) `true` fills a list shorter than `limit` from the fallbacks; each added item is marked `fallback`. Unset: false. A request's own `topUp` wins.
 
 ### Read-Only
 
