@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -47,5 +48,31 @@ func TestMappingIDRoundTrips(t *testing.T) {
 	v := vals{"eventName": "e", "sourcePath": "/c/d", "match": map[string]any{"equals": "x"}}
 	if got := r.fromID(r.id(v)); !reflect.DeepEqual(got, v) {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestMappingDestroyRemovesTheFieldOnlyWhenItIsTheLastRule(t *testing.T) {
+	r := newMappingResource().(*docResource)
+	ctx := context.Background()
+	mine := vals{"eventName": "listing_viewed", "sourcePath": "/category"}
+	c, got := stubAPI(t, map[string]string{
+		"GET /api/v1/mappings":    `[{"sourcePath":"/category","match":null}]`,
+		"DELETE /api/v1/mappings": `{}`,
+	})
+	if err := r.del(ctx, c, mine); err != nil || (*got)[len(*got)-1].method != "DELETE" {
+		t.Fatalf("last rule: %v %v", err, *got)
+	}
+	c, got = stubAPI(t, map[string]string{
+		"GET /api/v1/mappings":    `[{"sourcePath":"/category","match":null},{"sourcePath":"/category","match":{"prefix":"s"}}]`,
+		"DELETE /api/v1/mappings": `{}`,
+	})
+	var kept keptErr
+	if err := r.del(ctx, c, mine); !errors.As(err, &kept) {
+		t.Fatalf("other rules remain: %v", err)
+	}
+	for _, x := range *got {
+		if x.method == "DELETE" {
+			t.Fatalf("must not delete while other rules remain: %v", *got)
+		}
 	}
 }
