@@ -31,9 +31,10 @@ resource "bivrotha_connector_inbound" "partner" {
 
 - `connector` (String, Required, forces replacement) A signed-envelope integration id from the catalog, or `envelope` for an organization's own catalog entry.
 - `source_key` (String, Required, forces replacement) The source's key.
-- `inbound` (String, Optional) Rules as JSON (use `jsonencode`): `<object>.<verb>` to `{event, identify?, traits?, interests?}`, at most 200. A rule that is not listed is removed from the source.
+- `inbound` (String, Optional) Rules as JSON (use `jsonencode`): `<object>.<verb>` to `{event, identify?, traits?, interests?, preferences?}`, at most 200. A rule that is not listed is removed from the source.
 - `unmapped` (String, Optional, default `drop`) `drop` counts and ignores a type no rule takes; `keep` stores it as the event `<object>_<verb>` with `attributes.source_type` and `attributes.unmapped`.
 - `trust_person_id` (Boolean, Optional) `true`: `person.id` is the shared person key and the account id; `false`: it is scoped to this source. Left unset, the source keeps its setting.
+- `reads` (List of String, Optional) Support chat integrations only: `["panel"]` lets the source read a person's panel with its own secret (`GET /v1/connectors/{entry}/panel`); an empty list turns the read off. Left unset, the source keeps its setting.
 
 ### Read-Only
 
