@@ -32,7 +32,11 @@ resource "bivrotha_schema" "order_placed" {
 - `property_id` (String, Optional, forces replacement) The property this schema is for (EV-57).
   Unset: org-wide. A property's own schema of an event replaces the org's for that property and has
   its own versions; destroying it removes only its own.
-- `json_schema` (String, Required) JSON Schema object, use `jsonencode`.
+- `json_schema` (String, Required) JSON Schema object, use `jsonencode`. A top-level money property
+  feeds a named revenue stream with `x-bv-revenue = { stream = "gmv" }`, e.g.
+  `total = { type = "object", "x-bv-type" = "money", "x-bv-revenue" = { stream = "gmv" } }`; the stream is one of
+  `revenue`, `gmv`, `fees`, `tax`, `shipping`, `payout`, `refund`, `platform_revenue`, `credit`.
+  Moving a field to another stream is a breaking (major) change.
 - `default_sharing` (String, Optional) `private` (default) or `network`.
 - `interest_context` (String, Optional) How events of this name build interests: `buy`, `sell`, `source` or `none`. Unset keeps the vocabulary default (`buy` for an unknown name). `sell` and `source` interests are kept apart from the person's own taste and never shared.
 

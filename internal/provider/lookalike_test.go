@@ -44,6 +44,18 @@ func TestLookalikeConfigBodyEnforcesTheFloor(t *testing.T) {
 	}
 }
 
+// EV-51: the revenue stream a customer's value is read from is sent when set and left out when not.
+func TestLookalikeConfigBodyCarriesTheValueStream(t *testing.T) {
+	got, err := lookalikeConfigBody(vals{"k": 100.0, "horizonDays": 30.0, "ltvStream": "gmv"})
+	if err != nil || got["ltvStream"] != "gmv" {
+		t.Fatalf("%v %v", got, err)
+	}
+	got, err = lookalikeConfigBody(vals{"k": 100.0, "horizonDays": 30.0})
+	if _, has := got["ltvStream"]; err != nil || has {
+		t.Fatalf("%v %v", got, err)
+	}
+}
+
 type rec struct {
 	method, path string
 	body         any

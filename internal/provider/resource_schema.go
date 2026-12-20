@@ -40,7 +40,7 @@ func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"id":               computedStr("Same as event_name, or <property_id>/<event_name> for a property's schema."),
 			"event_name":       schema.StringAttribute{Required: true, Description: "Event name (snake/dot case).", PlanModifiers: replaceStr()},
 			"property_id":      schema.StringAttribute{Optional: true, Description: "Property this schema is for (EV-57). Unset: org-wide. A property's own schema of an event replaces the org's for that property, and has its own versions. Changing it creates a new resource.", PlanModifiers: replaceStr()},
-			"json_schema":      schema.StringAttribute{Required: true, Description: "JSON Schema as a JSON object string (use jsonencode)."},
+			"json_schema":      schema.StringAttribute{Required: true, Description: "JSON Schema as a JSON object string (use jsonencode). A top-level money property feeds a revenue stream with x-bv-revenue = {stream = \"gmv\"}."},
 			"default_sharing":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private or network."},
 			"interest_context": schema.StringAttribute{Optional: true, Description: "How events of this name build interests (MK-6): buy, sell, source or none. Unset: the vocabulary's default, which is buy for an unknown name. sell and source interests are kept apart from the person's own taste and never shared."},
 			"version":          schema.Int64Attribute{Computed: true, Description: "Latest version."},
