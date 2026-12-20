@@ -188,3 +188,23 @@ func TestHandWrittenResourceMarksAndReleases(t *testing.T) {
 		t.Fatalf("delete body: %v", f.state)
 	}
 }
+
+// A rename releases the row of the old name, so it is not left locked for good.
+func TestRenameReleasesOldName(t *testing.T) {
+	f, c := newFake(t)
+	c.Lock, c.Source = true, "terraform"
+	h := newCRUD(t, c, newSourceResource().(resource.ResourceWithImportState))
+	st := h.create(sourceModel{ID: types.StringUnknown(), Name: s("site"), PropertyID: types.StringNull(), Tags: strSet(),
+		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(), Paused: types.BoolValue(false),
+		AllowedEvents: strSet(), SchemaMode: s("reject"), RatePerSecond: types.Int64Value(25),
+		TestMode: types.BoolValue(false), SkewCorrection: types.BoolValue(false)})
+	m := get[sourceModel](t, st)
+	m.Name = s("site2")
+	h.update(st, m)
+	n := len(f.state)
+	rel, _ := f.state[n-2]["released"].([]any)
+	last := f.state[n-1]["resources"].([]any)[0].(map[string]any)
+	if !reflect.DeepEqual(rel, []any{map[string]any{"kind": "sources", "name": "site"}}) || last["name"] != "site2" {
+		t.Fatalf("rename: %v", f.state)
+	}
+}

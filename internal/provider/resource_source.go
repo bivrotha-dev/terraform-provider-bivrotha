@@ -235,6 +235,10 @@ func (r *sourceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	if !resp.Diagnostics.HasError() {
+		// a rename moves the row: release the old name first, or it stays locked for good
+		if st.Name.ValueString() != m.Name.ValueString() {
+			r.releaseOne(ctx, &resp.Diagnostics, "sources", st.Name.ValueString())
+		}
 		r.markOne(ctx, &resp.Diagnostics, "sources", m.Name.ValueString(), m.ID.ValueString())
 	}
 }

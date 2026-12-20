@@ -506,6 +506,10 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 	m.ID = st.ID
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	if !resp.Diagnostics.HasError() {
+		// a rename moves the row: release the old name first, or it stays locked for good
+		if st.Name.ValueString() != m.Name.ValueString() {
+			r.releaseOne(ctx, &resp.Diagnostics, "destinations", st.Name.ValueString())
+		}
 		r.markOne(ctx, &resp.Diagnostics, "destinations", m.Name.ValueString(), m.ID.ValueString())
 	}
 }
