@@ -8,6 +8,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
 - `bivrotha_org` has `support_access` (`allowed`, `on_approval` or `never`, default `on_approval`): whether Bivrotha staff may ask for time-boxed access to the org. Applying sets it; every request and use is in the audit log as `operator.*`.
+- `bivrotha_warehouse_export` takes `include` (the profile sections each row holds), `include_derived`, `csv_formula_guard` and `contract_version` (the column contract the files follow; changing it moves the export in place).
 - Resources `bivrotha_service_account` (POST/PATCH/DELETE `/api/v1/service-accounts`; tokens stay with the CLI and API) and `bivrotha_scim_group_mappings` (GET/PUT `/api/v1/scim/group-mappings`; one per org). `bivrotha_member` takes `purposes` and `collaboration_id`.
 - Resource `bivrotha_property_app_clients` (GET/PUT `/api/v1/properties/{id}/app-clients`; import by property id): a property's native apps (`app_clients`) and what a public-key call with no Origin must prove (`app_write_mode`: `open`, `visitor_token`, `attested`).
 - `bivrotha_destination` takes `group_id` and `group_match`: a destination of one group receives only that group's events. Changing either replaces the destination.
