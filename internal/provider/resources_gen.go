@@ -11,6 +11,8 @@ import (
 func generatedResources() []func() resource.Resource {
 	return []func() resource.Resource{
 		newAccountExportScheduleResource,
+		newAlertChannelResource,
+		newAlertRuleResource,
 		newAnalyticsMonitorResource,
 		newAspectOverrideResource,
 		newAudienceDestinationResource,
@@ -28,6 +30,7 @@ func generatedResources() []func() resource.Resource {
 		newDestinationResource,
 		newEventPolicyResource,
 		newExperimentResource,
+		newExplainTemplateResource,
 		newFlagResource,
 		newFunctionDestinationResource,
 		newHTTPDestinationResource,
@@ -54,6 +57,7 @@ func generatedResources() []func() resource.Resource {
 		newProfilePanelResource,
 		newProfileStateRulesResource,
 		newPropertyAppClientsResource,
+		newPropertyGroupResource,
 		newPropertyOriginsResource,
 		newPropertyResource,
 		newPropertyWriteProofResource,
