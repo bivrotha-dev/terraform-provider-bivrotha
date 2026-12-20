@@ -27,7 +27,7 @@ resource "bivrotha_hostname" "data" {
 - `hostname` (String, Required, forces replacement) The hostname, e.g. `data.example.com`.
 - `property_id` (String, Optional, forces replacement) Property the hostname serves; unset = the org.
 - `region` (String, Optional, forces replacement) Region the traffic is served from.
-- `purpose` (String, Optional, forces replacement) What the hostname is for: `edge` (or `collection`, the default) serves first-party collection on the edge, `pages` serves the preference centre at `/` and the rights portal at `/rights` in the org's branding (a verified organization; one on Free and Growth), `preference_centre` serves the preference centre only.
+- `purpose` (String, Optional, forces replacement) What the hostname is for: `collection` (the default) serves first-party collection on the edge, `pages` serves the preference centre at `/` and the rights portal at `/rights` in the org's branding (a verified organization; one on Free and Growth), `preference_centre` serves the preference centre only.
 
 ### Read-Only
 

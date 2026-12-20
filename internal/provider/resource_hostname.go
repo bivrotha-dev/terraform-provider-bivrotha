@@ -17,7 +17,7 @@ func newHostnameResource() resource.Resource {
 			{tf: "hostname", api: "hostname", required: true, replace: true, desc: "The hostname, e.g. `data.example.com`."},
 			{tf: "property_id", api: "propertyId", replace: true, desc: "Property the hostname serves; unset = the org."},
 			{tf: "region", api: "region", replace: true, desc: "Region the traffic is served from."},
-			{tf: "purpose", api: "purpose", replace: true, desc: "What the hostname is for: `edge` (or `collection`, the default) serves first-party collection on the edge, `pages` serves the preference centre at `/` and the rights portal at `/rights` in the org's branding (a verified organization; one on Free and Growth), `preference_centre` serves the preference centre only."},
+			{tf: "purpose", api: "purpose", replace: true, desc: "What the hostname is for: `collection` (the default) serves first-party collection on the edge, `pages` serves the preference centre at `/` and the rights portal at `/rights` in the org's branding (a verified organization; one on Free and Growth), `preference_centre` serves the preference centre only."},
 			{tf: "status", api: "status", computed: true, desc: "Verification and certificate status, from the provider."},
 		},
 		id:     func(v vals) string { return strings.ToLower(sv(v, "hostname")) },
