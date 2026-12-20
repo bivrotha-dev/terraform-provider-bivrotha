@@ -26,25 +26,42 @@ func sv(v vals, k string) string {
 	return ""
 }
 
-// findIn lists path and returns the row whose key field equals val.
+// findIn lists path and returns the row whose key field equals val. A paged answer is followed by
+// its nextCursor, so a match beyond the first page is still found.
 func (c *Client) findIn(ctx context.Context, path string, query url.Values, key, val string) (vals, error) {
-	var raw any
-	if err := c.Do(ctx, http.MethodGet, path, query, nil, &raw); err != nil {
-		if isNotFound(err) {
+	query = cloneQuery(query)
+	for {
+		var raw any
+		if err := c.Do(ctx, http.MethodGet, path, query, nil, &raw); err != nil {
+			if isNotFound(err) {
+				return nil, nil
+			}
+			return nil, err
+		}
+		rows, _ := raw.([]any)
+		next := ""
+		if m, ok := raw.(map[string]any); ok {
+			rows, _ = m["items"].([]any)
+			next, _ = m["nextCursor"].(string)
+		}
+		for _, r := range rows {
+			if m, ok := r.(map[string]any); ok && fmt.Sprint(m[key]) == val {
+				return m, nil
+			}
+		}
+		if next == "" {
 			return nil, nil
 		}
-		return nil, err
+		query.Set("cursor", next)
 	}
-	rows, _ := raw.([]any)
-	if m, ok := raw.(map[string]any); ok {
-		rows, _ = m["items"].([]any)
+}
+
+func cloneQuery(in url.Values) url.Values {
+	out := url.Values{}
+	for k, v := range in {
+		out[k] = append([]string(nil), v...)
 	}
-	for _, r := range rows {
-		if m, ok := r.(map[string]any); ok && fmt.Sprint(m[key]) == val {
-			return m, nil
-		}
-	}
-	return nil, nil
+	return out
 }
 
 func splitID(id string, n int) []string {
