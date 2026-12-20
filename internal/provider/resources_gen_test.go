@@ -36,7 +36,7 @@ var wantResources = []string{
 	"bivrotha_property_origins", "bivrotha_property_write_proof", "bivrotha_recommend_settings",
 	"bivrotha_recommendation_slot", "bivrotha_rights_policy", "bivrotha_schema",
 	"bivrotha_schema_settings", "bivrotha_scim_group_mappings", "bivrotha_sdk_config",
-	"bivrotha_service_account", "bivrotha_service_account_federation", "bivrotha_source",
+	"bivrotha_service_account", "bivrotha_service_account_federation", "bivrotha_service_account_token", "bivrotha_source",
 	"bivrotha_transformation", "bivrotha_vault_key", "bivrotha_warehouse_connection",
 	"bivrotha_warehouse_export", "bivrotha_warehouse_model",
 }
