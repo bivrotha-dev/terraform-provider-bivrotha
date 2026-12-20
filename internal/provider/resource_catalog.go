@@ -15,6 +15,7 @@ func newCatalogResource() resource.Resource {
 		}
 		body["soldRetentionDays"] = v["soldRetentionDays"]
 		body["stockFromEvents"] = v["stockFromEvents"]
+		body["replaceMaxDeleteShare"] = v["replaceMaxDeleteShare"]
 		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(body), nil)
 	}
 	return &docResource{
@@ -27,6 +28,7 @@ func newCatalogResource() resource.Resource {
 			{tf: "sell_score", api: "sellScore", kind: kJSON, desc: "Sell-through score (MK-38) as JSON {enabled, horizonDays} (horizonDays 7-90, default 30; use jsonencode). Off by default; the model trains weekly once the catalog has 500 listed items with sales. Leave it out to keep the current setting."},
 			{tf: "sold_retention_days", api: "soldRetentionDays", kind: kNumber, def: float64(90), desc: "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365 (RC-21)."},
 			{tf: "stock_from_events", api: "stockFromEvents", kind: kBool, def: false, desc: "When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold (RC-23). Restock with PATCH /catalogs/items."},
+			{tf: "replace_max_delete_share", api: "replaceMaxDeleteShare", kind: kNumber, def: float64(0.5), desc: "The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much (RC-38)."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
