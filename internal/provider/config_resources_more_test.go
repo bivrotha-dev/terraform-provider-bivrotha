@@ -296,6 +296,25 @@ func TestConsentRegionsKeepsSignalListsOnlyWhenCustom(t *testing.T) {
 	}
 }
 
+// CS-2: purposeBasis is kept only where a row runs a purpose on another basis than consent, with
+// short lower-case names, so a config that never named it reads back equal.
+func TestConsentRegionsKeepsPurposeBasisOnlyWhenSet(t *testing.T) {
+	rows := []any{
+		map[string]any{"propertyId": "p", "region": "us", "mode": "opt_out", "purposeBasis": map[string]any{}},
+		map[string]any{"propertyId": "p", "region": "de", "mode": "opt_in",
+			"purposeBasis": map[string]any{"PURPOSE_ANALYTICS": "contract", "measurement": "legitimate_interest", "personalization": "consent"}},
+	}
+	got := consentRegions(rows, "p")
+	de, us := got[0].(map[string]any), got[1].(map[string]any)
+	if _, ok := us["purposeBasis"]; ok {
+		t.Fatalf("an empty map is left out: %v", us)
+	}
+	want := map[string]string{"analytics": "contract", "measurement": "legitimate_interest"}
+	if !reflect.DeepEqual(de["purposeBasis"], want) {
+		t.Fatalf("consent is the default and short names are used: %v", de["purposeBasis"])
+	}
+}
+
 // CS-6: acknowledge rides on the write, and only when it is set.
 func TestConsentSettingsAcknowledge(t *testing.T) {
 	var last map[string]any
