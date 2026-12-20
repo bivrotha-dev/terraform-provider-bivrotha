@@ -59,6 +59,11 @@ resource "bivrotha_prediction" "next" {
 - `anchor_event` (String, Optional) Score each person from their own first occurrence of this event (or the milestone of this key) instead of from the same moment for everyone; needs `anchor_observe_hours`. A yes-or-no person model only.
 - `anchor_observe_hours` (Number, Optional) With `anchor_event`: the hours after the anchor the features are read from (1 to 720). A person is scored once this window has closed, while the horizon is still open.
 - `population_audience_id` (String, Optional) Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events.
+- `activity_events` (List of String, Optional) The events that count as the person being active: the `*` label and the base features count only these. Leave it out for any event.
+- `property_id` (String, Optional) Train and score on this property's events only. Joined with `property_ids`.
+- `property_ids` (List of String, Optional) Train and score on these properties' events only (at most 20). Leave it out for every property.
+- `aspect` (String, Optional) A standard aspect the model fills with its score, such as `predictions_scores.churn_probability`. It must be a standard aspect with source `inferred`, no explicit consent and a ratio, a 0..100 score or a number from 0 to 1; one active model fills an aspect (409 `aspect_taken`). Leave it out for none.
+- `split` (String, Optional) How the hold-out numbers are measured: `time` (fit on an earlier snapshot, judge a later one) or `subject` (held-out people of one snapshot; the default of this resource).
 
 ### Read-Only
 
