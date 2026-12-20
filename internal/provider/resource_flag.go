@@ -25,9 +25,20 @@ func newFlagResource() resource.Resource {
 					"served without personalization consent. A necessary flag cannot target by audience or prediction score."},
 			{tf: "bucket_by", api: "bucketBy", def: "subject",
 				desc: "What the bucket is hashed on: subject (default), first_seen_id (the variant survives signup) or group:<kind>."},
+			{tf: "prerequisites", api: "prerequisites", kind: kJSON, def: "[]",
+				desc: "JSON list of {flag, variant} (use jsonencode, at most 5): flags of the property that must serve " +
+					"the variant to the same subject first, else this flag serves its default. No cycles."},
+			{tf: "exclusion_group", api: "exclusionGroup",
+				desc: "Exclusion group: flags of one group split the population so nobody is assigned by two of them. Needs exclusion_share."},
+			{tf: "exclusion_share", api: "exclusionShare", kind: kNumber,
+				desc: "Percent of the exclusion group this flag owns (above 0, at most 100). The server allocates the range " +
+					"and keeps it until the share changes; a group with less free is refused."},
 			{tf: "guardrails", api: "guardrails", kind: kJSON, def: "[]",
 				desc: "JSON list of {event, max_drop_pct}: rollout guardrails compared before/after " +
 					"the rollout; a breach kills the flag."},
+			{tf: "rollout_plan", api: "rolloutPlan", kind: kJSON, def: "[]",
+				desc: "JSON list of {pct, hold_secs} (use jsonencode): a staged rollout of at most 10 steps with a strictly rising pct. " +
+					"An enabled flag serves the first step and moves to the next once the hold has passed and no guardrail is breached; the last step needs no hold."},
 			{tf: "guardrail_baseline_days", api: "guardrailBaselineDays", kind: kNumber, def: 7.0,
 				desc: "Days before the rollout used as the guardrail baseline (1 to 28)."},
 		},
@@ -40,7 +51,9 @@ func newFlagResource() resource.Resource {
 			body := vals{"key": v["key"], "enabled": v["enabled"], "defaultVariant": v["defaultVariant"],
 				"variants": v["variants"], "audience": v["audience"], "rolloutPct": v["rolloutPct"],
 				"purpose": v["purpose"], "bucketBy": v["bucketBy"],
-				"guardrails": v["guardrails"], "guardrailBaselineDays": v["guardrailBaselineDays"]}
+				"prerequisites": v["prerequisites"], "exclusionGroup": v["exclusionGroup"], "exclusionShare": v["exclusionShare"],
+				"guardrails": v["guardrails"], "guardrailBaselineDays": v["guardrailBaselineDays"],
+				"rolloutPlan": v["rolloutPlan"]}
 			if body["variants"] == nil {
 				body["variants"] = []any{}
 			}
@@ -50,8 +63,14 @@ func newFlagResource() resource.Resource {
 			if body["bucketBy"] == nil {
 				body["bucketBy"] = "subject"
 			}
+			if body["prerequisites"] == nil {
+				body["prerequisites"] = []any{}
+			}
 			if body["guardrails"] == nil {
 				body["guardrails"] = []any{}
+			}
+			if body["rolloutPlan"] == nil {
+				body["rolloutPlan"] = []any{}
 			}
 			if body["guardrailBaselineDays"] == nil {
 				body["guardrailBaselineDays"] = 7

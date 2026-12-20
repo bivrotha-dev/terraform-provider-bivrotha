@@ -9,7 +9,9 @@ description: |-
 
 A journey. A changed definition publishes the next immutable version. Journeys cannot be deleted, so destroy pauses the journey and shows a warning.
 
-API: GET/POST `/api/v1/journeys`, POST `/api/v1/journeys/{id}`.
+API: GET/POST `/api/v1/journeys` (read with `case=camel`), POST `/api/v1/journeys/{id}/publish` for a definition and POST `/api/v1/journeys/{id}/status` for a status.
+
+The definition can be written in camelCase (canonical: `reentrySecs`, `quietHours.startHour`) or snake_case (accepted until 2027-12-31); the provider compares both spellings as equal, so changing the spelling alone plans nothing and publishes no version.
 
 ## Example Usage
 
@@ -17,7 +19,11 @@ API: GET/POST `/api/v1/journeys`, POST `/api/v1/journeys/{id}`.
 resource "bivrotha_journey" "welcome" {
   name       = "welcome"
   status     = "live"
-  definition = jsonencode({ trigger = "signup", steps = [] })
+  definition = jsonencode({
+    entry = { type = "event", name = "signup" }
+    start = "done"
+    steps = { done = { type = "exit" } }
+  })
 }
 ```
 
@@ -27,7 +33,17 @@ resource "bivrotha_journey" "welcome" {
 
 - `name` (String, Required, forces replacement)
 - `status` (String, Optional) `draft`, `live` or `paused`.
-- `definition` (String, Optional) JSON, use `jsonencode`.
+- `definition` (String, Optional) JSON, use `jsonencode`. At most 200 steps and waits of up to 366 days; see the journey limits in `GET /api/v1/limits`.
+
+The `definition` accepts the journey fields added for sending:
+
+- A send step's `data`: a map of keys to values, references (`{"ref": "attributes.plan"}`) or `{"recommend": ...}` lists, resolved when the send is made and carried to the message.
+- A send step's `priority` and `expires_secs` for in-app messages.
+- A wait step's `of_step`: the name of a send step; the wait is released only by a delivery result (opened, clicked) of that step's own send.
+- A wait step's `max_hold_secs`: how long a held send waits for a quiet window before it goes out.
+- A journey's `throttle`: at most `max` sends per window across the journey, the rest wait for the next window.
+
+Their exact names and limits are in the API reference of `POST /journeys`.
 
 ### Read-Only
 
