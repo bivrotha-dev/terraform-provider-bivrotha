@@ -23,6 +23,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "preferences", api: "preferences", kind: kJSON, def: "{}", desc: "Rules for stated preference keys as JSON (use jsonencode): {brand = {mode = \"lift\", weight = 1}, condition = {mode = \"filter\"}}. Modes off, lift (weight 0-5, default 0.5) and filter; a request's own preferences win per key."},
 			{tf: "limit", api: "limit", kind: kNumber, def: float64(10), desc: "Items returned, 1-100."},
 			{tf: "flag_key", api: "flagKey", desc: "Flag whose variants pick the strategy."},
+			{tf: "timeout_ms", api: "timeoutMs", kind: kNumber, desc: "Default deadline in milliseconds, 20-5000: past it the call answers with the non-personal fallback. A request's own timeoutMs wins. Unset = no slot deadline; it is cleared on apply when removed from the config."},
 			{tf: "variant_strategies", api: "variantStrategies", kind: kJSON, def: "{}", desc: "Variant key -> strategy, as JSON."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },

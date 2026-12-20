@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -270,5 +271,31 @@ func TestSchemaSettingsRowCarriesTheInterestSignal(t *testing.T) {
 	}
 	if m, ok := got["interestSignalByRole"].(map[string]any); !ok || m["buyer"] != "normal" {
 		t.Fatalf("the per-role signals are read back: %v", got)
+	}
+}
+
+// RC-77: a slot's timeoutMs goes out on PUT and comes back on read, so an apply never clears it.
+func TestRecommendationSlotKeepsTimeoutMs(t *testing.T) {
+	var sent map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			_ = json.NewDecoder(r.Body).Decode(&sent)
+			return
+		}
+		_ = json.NewEncoder(w).Encode([]any{sent})
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL}
+	r := newRecommendationSlotResource().(*docResource)
+	in := vals{"name": "home", "catalog": "shop", "timeoutMs": float64(250)}
+	if _, err := r.write(context.Background(), c, in, nil); err != nil {
+		t.Fatal(err)
+	}
+	if sent["timeoutMs"] != float64(250) {
+		t.Fatalf("timeoutMs not sent: %v", sent)
+	}
+	got, err := r.read(context.Background(), c, vals{"name": "home"})
+	if err != nil || got["timeoutMs"] != float64(250) {
+		t.Fatalf("timeoutMs lost on read: %v %v", got, err)
 	}
 }
