@@ -40,7 +40,10 @@ func lookalikeConfigBody(v vals) (vals, error) {
 	if p, ok := v["blockWeightsPreset"].(string); ok && !lookalikePresets[p] {
 		return nil, fmt.Errorf("block_weights_preset must be one of balanced, cold_start, behaviour, unique_inventory, got %q", p)
 	}
-	for _, f := range []string{"outcomes", "blockWeights", "blockWeightsPreset", "ltvStream"} {
+	if sc, ok := v["schema"].(string); ok && sc != "lk.v1" && sc != "lk.v2" {
+		return nil, fmt.Errorf("schema must be lk.v1 or lk.v2, got %q", sc)
+	}
+	for _, f := range []string{"outcomes", "blockWeights", "blockWeightsPreset", "ltvStream", "schema"} {
 		if x, ok := v[f]; ok && x != nil {
 			body[f] = x
 		}
@@ -66,6 +69,7 @@ func newLookalikeConfigResource() resource.Resource {
 			{tf: "block_weights_preset", api: "blockWeightsPreset", kind: kString, desc: "A named weight set: balanced, cold_start, behaviour or unique_inventory. Not with block_weights."},
 			{tf: "dp_epsilon", api: "dpEpsilon", kind: kNumber, desc: "Laplace noise budget per site-scope query; unset = off (network scope is always noised)."},
 			{tf: "ltv_stream", api: "ltvStream", kind: kString, desc: "The revenue stream a customer's value is read from (best_customers seed, value features, lifetime-value quantiles): revenue (default), gmv, fees, tax, shipping, payout, refund, platform_revenue or credit. A stream is never added to another; a change queues an index rebuild."},
+			{tf: "schema", api: "schema", kind: kString, desc: "The vector schema: lk.v1 (default) or lk.v2, which gives brands (64 slots, from 8), sizes, campaigns, countries and landing pages more slots so fewer values share one, at about 24% more storage per indexed profile (658 against 530 bytes). A change builds the new index beside the old one; answers switch when it is ready. Unset leaves the current schema. Destroy sets it back to lk.v1."},
 		},
 		id: func(vals) string { return "lookalike_config" },
 		read: func(ctx context.Context, c *Client, _ vals) (vals, error) {
@@ -80,7 +84,7 @@ func newLookalikeConfigResource() resource.Resource {
 			return nil, put(ctx, c, body)
 		},
 		del: func(ctx context.Context, c *Client, _ vals) error {
-			return put(ctx, c, vals{"k": lookalikeKFloor, "horizonDays": 30, "networkOptIn": false, "dpEpsilon": nil, "blockWeightsPreset": "balanced", "ltvStream": "revenue"})
+			return put(ctx, c, vals{"k": lookalikeKFloor, "horizonDays": 30, "networkOptIn": false, "dpEpsilon": nil, "blockWeightsPreset": "balanced", "ltvStream": "revenue", "schema": "lk.v1"})
 		},
 	}
 }
