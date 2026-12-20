@@ -109,3 +109,14 @@ func TestJourneyResourceSpelling(t *testing.T) {
 		t.Fatalf("destroy: %v", f.calls)
 	}
 }
+
+// AJ-35, AJ-36: exitOn entries and the earlier spelling of the leave-the-audience flag compare equal.
+func TestJourneyCamelKeyedExitOn(t *testing.T) {
+	got := journeyCamel(parse(t, `{"entry":{"type":"event","name":"s","enrol_key":"item_id"},`+
+		`"exit_on":["a",{"event":"purchase","key_path":"listing_id"},{"event":"u","any_key":true}],"exit_on_audience_exit":true}`)).(map[string]any)
+	want := parse(t, `{"entry":{"type":"event","name":"s","enrolKey":"item_id"},`+
+		`"exitOn":["a",{"event":"purchase","keyPath":"listing_id"},{"event":"u","anyKey":true}],"exitWhenNotMember":true}`)
+	if !reflect.DeepEqual(any(got), want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+}
