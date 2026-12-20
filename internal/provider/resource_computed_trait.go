@@ -18,7 +18,7 @@ func newComputedTraitResource() resource.Resource {
 			{tf: "field", api: "property", desc: "Event field aggregated (needed except for count and last_at)."},
 			{tf: "agg", api: "agg", required: true, desc: "Aggregate (count, sum, avg, min, max, last, last_at, ...)."},
 			{tf: "window_days", api: "windowDays", kind: kNumber, desc: "Window, 1-366 days; 0 is the lifetime total (not for unique_count, most_frequent, top_k). Required except for a ratio and a completeness set."},
-			{tf: "group_by", api: "groupBy", desc: "count, sum, avg, min or max per value of this event field; read one key as the trait <name>.<key>."},
+			{tf: "group_by", api: "groupBy", desc: "count, sum, avg, min, max or most_frequent per value of this event field; read one key as the trait <name>.<key>."},
 			{tf: "max_keys", api: "maxKeys", kind: kNumber, desc: "Keys kept with group_by, 1-50 (default 20); the rest add up under _other."},
 			{tf: "k", api: "k", kind: kNumber, desc: "top_k: how many values it reports, 1-20 (default 5)."},
 			{tf: "ratio", api: "ratio", kind: kJSON, desc: "agg ratio only: JSON {numerator, denominator}, the names of two other traits (per key when both have the same group_by)."},

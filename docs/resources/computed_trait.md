@@ -30,7 +30,7 @@ resource "bivrotha_computed_trait" "orders_30d" {
 - `agg` (String, Required)
 - `event` (String, Optional) Event name; required except for a ratio and a completeness set.
 - `window_days` (Number, Optional) Window, 1-366 days; 0 is the lifetime total. Required except for a ratio and a completeness set.
-- `group_by` (String, Optional) count, sum, avg, min or max per value of this event field.
+- `group_by` (String, Optional) count, sum, avg, min, max or most_frequent per value of this event field.
 - `max_keys` (Number, Optional) Keys kept with `group_by`, 1-50 (default 20).
 - `k` (Number, Optional) top_k: values reported, 1-20 (default 5).
 - `ratio` (String, Optional) agg ratio: JSON `{numerator, denominator}`, two other traits.
