@@ -44,7 +44,7 @@ func journeyCamel(def any) any {
 	if !ok {
 		return def
 	}
-	for _, k := range []string{"entry", "quietHours", "frequencyCap", "throttle"} {
+	for _, k := range []string{"entry", "quietHours", "frequencyCap", "throttle", "goal"} {
 		if x, has := d[k]; has {
 			// AJ-52: a frequency cap is one entry or a list of entries
 			if list, isList := x.([]any); isList {

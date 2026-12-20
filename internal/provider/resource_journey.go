@@ -11,7 +11,12 @@ import (
 func newJourneyResource() resource.Resource {
 	publish := func(ctx context.Context, c *Client, id string, v, prior vals) error {
 		if d := v["definition"]; d != nil && !jsonEqual(journeyCamel(d), journeyCamel(prior["definition"])) {
-			if err := c.Do(ctx, http.MethodPost, "journeys/"+id+"/publish", nil, vals{"orgId": c.Org, "definition": d}, nil); err != nil {
+			body := vals{"orgId": c.Org, "definition": d}
+			// AJ-42: what happens to the people on older versions is a request of this publish, never read back
+			if r, ok := v["running"].(string); ok && r != "" {
+				body["running"] = r
+			}
+			if err := c.Do(ctx, http.MethodPost, "journeys/"+id+"/publish", nil, body, nil); err != nil {
 				return err
 			}
 		}
@@ -36,6 +41,7 @@ func newJourneyResource() resource.Resource {
 			{tf: "name", api: "name", required: true, replace: true, desc: "Journey name."},
 			{tf: "status", api: "status", desc: "draft, live or paused."},
 			{tf: "definition", api: "definition", kind: kJSON, desc: "Journey definition (use jsonencode)."},
+			{tf: "running", api: "running", writeOnly: true, desc: "Only when `definition` changes: what happens to the people on older versions, `stay` (default), `move`, `restart` or `exit`. Used for that change only."},
 			{tf: "enrol_existing", api: "enrolExisting", kind: kBool, writeOnly: true, desc: "Only when `status` changes to `live`: an audience entry that enrols on `enter` also enrols the members already in. Used for that change only."},
 			{tf: "on_resume", api: "onResume", writeOnly: true, desc: "Only when a paused journey goes `live`: `continue` (default), `skip_missed` or `shift`. Used for that change only."},
 		},

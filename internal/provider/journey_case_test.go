@@ -150,3 +150,14 @@ func TestJourneyCamelKeyedExitOn(t *testing.T) {
 		t.Fatalf("got %v want %v", got, want)
 	}
 }
+
+func TestJourneyCamelGoal(t *testing.T) {
+	got := journeyCamel(parse(t, `{"goal":{"event":"purchase","window_secs":3600,"value_attr":"total","where":{"plan_type":"pro"}},"exit_on_goal":true}`)).(map[string]any)
+	g := got["goal"].(map[string]any)
+	if g["windowSecs"] != float64(3600) || g["valueAttr"] != "total" || got["exitOnGoal"] != true {
+		t.Fatalf("goal: %v", got)
+	}
+	if g["where"].(map[string]any)["plan_type"] != "pro" {
+		t.Fatalf("where is data and keeps its keys: %v", g["where"])
+	}
+}

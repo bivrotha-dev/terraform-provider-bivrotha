@@ -35,6 +35,7 @@ resource "bivrotha_journey" "welcome" {
 - `status` (String, Optional) `draft`, `live` or `paused`.
 - `enrol_existing` (Boolean, Optional, write-only) Only when `status` changes to `live`: an audience entry that enrols on `enter` also enrols the members already in the audience. Without it only people who join after go-live enter.
 - `on_resume` (String, Optional, write-only) Only when a paused journey goes `live`: `continue` (default) runs every overdue enrolment now, `skip_missed` also suppresses the sends that fell due while paused, `shift` moves every wait forward by the pause.
+- `running` (String, Optional, write-only) Only when `definition` changes: what happens to the people already in the journey on older versions. `stay` (default) lets them finish on their version, `move` continues them at the step of the same name with the wait restarted, `restart` starts them at the first step, `exit` ends them. Used for that change only.
 - `definition` (String, Optional) JSON, use `jsonencode`. At most 200 steps and waits of up to 366 days; see the journey limits in `GET /api/v1/limits`.
 
 The `definition` accepts the journey fields added for sending:
@@ -47,6 +48,7 @@ The `definition` accepts the journey fields added for sending:
 - A journey's `frequency_cap`: one `{max, per_secs}` entry, or a list of up to 8; an entry with `channel` and/or `category` counts and limits only the sends of that channel and/or category.
 - A journey's `quiet_hours` with `tz` (`profile` for the person's own time zone, or an IANA name such as `Europe/London`), `fallback_tz` for a person with none, and `weekdays` (1 Monday to 7 Sunday); a journey's `priority` (0 to 100).
 - A `wait_until` step: `local_time` (`HH:MM`), `weekdays`, `tz` and `fallback_tz`; it waits for the next such time in the person's zone.
+- A journey's `goal`: `{event, where, window_secs, value_attr}`, the event that counts as a conversion within `window_secs` (60 to 31536000) of entry, with the revenue read from `value_attr`; `exit_on_goal = true` ends the person's run when they convert.
 - A send step's `category`, `transactional` (skips quiet hours, caps and the throttle), `send_at = "best_hour"` with `fallback_hour`, `destinations` with `first = "reachable"`, and `on_suppressed`, `on_fail` and `await_secs` for the paths out of a send.
 
 Their exact names and limits are in the API reference of `POST /journeys`.
