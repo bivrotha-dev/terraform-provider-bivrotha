@@ -22,6 +22,8 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "unregistered_fields", api: "unregisteredFields", desc: "What to do with fields an event's schema does not list: allow, warn, quarantine or reject. Unset follows schema_mode (EV-58)."},
 			{tf: "clock_skew", api: "clockSkew", kind: kJSON, def: "{}", desc: "How sentAt corrects occurredAt (EV-28), as JSON (use jsonencode): {correct (bool, default true), maxSeconds (60 to 2592000, default 86400)}. correct = false accepts sentAt and ignores it; past maxSeconds the event keeps its occurredAt and the receipt says skewIgnored."},
 			{tf: "oversize", api: "oversize", def: "reject", desc: "What to do with a string over 4096 characters: reject (the event is refused) or truncate (the string is cut and the receipt warns, EV-43)."},
+			{tf: "sensitive_items", api: "sensitiveItems", def: "keep", desc: "A sensitive word only in a field that describes an item (title, name, category, description; brand is never scanned under keep): keep (the event is stored and counted, builds no interest and stays inside your org) or quarantine (it is held back). A word in any other field always quarantines (MK-51)."},
+			{tf: "sensitive_allow", api: "sensitiveAllow", kind: kStrings, desc: "Words of the sensitive-term list accepted in those item fields, lower case, at most 200 (for example kids). Free text still quarantines them (MK-51)."},
 			{tf: "pii_kinds", api: "piiKinds", kind: kJSON, desc: "Per-kind action that overrides pii_mode: kind (email, phone, card, secret, ip) -> off, flag, redact or block; use jsonencode (EV-65)."},
 			{tf: "pii_rules", api: "piiRules", kind: kJSON, desc: "Your own PII patterns, at most 20: a list of {name, pattern, action}; use jsonencode. name is lower case (a-z, 0-9, _), pattern is RE2 (no lookaround or backreferences; refused with invalid_pattern), action is off, flag, redact or block. A match reports as pii:<name> (EV-65)."},
 			{tf: "pii_allow", api: "piiAllow", kind: kStrings, desc: "Field paths the PII guard skips, at most 200: attributes.support_email, attributes.items[].contact, context.pageUrl, eventName. * matches one segment (EV-65)."},
@@ -44,6 +46,7 @@ func newEventPolicyResource() resource.Resource {
 			return vals{
 				"propertyId": pid, "schemaMode": r["schemaMode"], "piiMode": r["piiMode"], "sessionTimeoutSeconds": r["sessionTimeoutSeconds"], "rules": r["rules"], "clockSkew": r["clockSkew"], "lateEvents": r["lateEvents"],
 				"unknownEvents": r["unknownEvents"], "unregisteredFields": r["unregisteredFields"], "oversize": r["oversize"],
+				"sensitiveItems": r["sensitiveItems"], "sensitiveAllow": r["sensitiveAllow"],
 				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
 				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"], "neverSample": r["neverSample"],
 			}, nil
@@ -53,10 +56,10 @@ func newEventPolicyResource() resource.Resource {
 			body := vals{
 				"schemaMode": v["schemaMode"], "piiMode": v["piiMode"], "sessionTimeoutSeconds": v["sessionTimeoutSeconds"],
 				"unknownEvents": v["unknownEvents"], "unregisteredFields": v["unregisteredFields"], "oversize": v["oversize"],
-				"piiSubjectIds": v["piiSubjectIds"],
+				"piiSubjectIds": v["piiSubjectIds"], "sensitiveItems": v["sensitiveItems"],
 			}
 			// left out, these take the API defaults (no kinds, rules or allow list; the default parameter list)
-			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams"} {
+			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams", "sensitiveAllow"} {
 				if v[k] != nil {
 					body[k] = v[k]
 				}

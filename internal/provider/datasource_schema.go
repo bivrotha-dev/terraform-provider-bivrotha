@@ -22,7 +22,7 @@ func (d *schemaDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 		Description: "Reads the latest version of an event schema.",
 		Attributes: map[string]schema.Attribute{
 			"event_name": schema.StringAttribute{Required: true}, "id": c, "json_schema": c,
-			"default_sharing": c, "status": c, "version": schema.Int64Attribute{Computed: true},
+			"default_sharing": c, "interest_context": c, "status": c, "version": schema.Int64Attribute{Computed: true},
 		},
 	}
 }

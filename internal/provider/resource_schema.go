@@ -17,13 +17,14 @@ import (
 type schemaResource struct{ base }
 
 type schemaModel struct {
-	ID             types.String `tfsdk:"id"`
-	EventName      types.String `tfsdk:"event_name"`
-	PropertyID     types.String `tfsdk:"property_id"`
-	JSONSchema     types.String `tfsdk:"json_schema"`
-	DefaultSharing types.String `tfsdk:"default_sharing"`
-	Version        types.Int64  `tfsdk:"version"`
-	Status         types.String `tfsdk:"status"`
+	ID              types.String `tfsdk:"id"`
+	EventName       types.String `tfsdk:"event_name"`
+	PropertyID      types.String `tfsdk:"property_id"`
+	JSONSchema      types.String `tfsdk:"json_schema"`
+	DefaultSharing  types.String `tfsdk:"default_sharing"`
+	InterestContext types.String `tfsdk:"interest_context"`
+	Version         types.Int64  `tfsdk:"version"`
+	Status          types.String `tfsdk:"status"`
 }
 
 func newSchemaResource() resource.Resource { return &schemaResource{} }
@@ -36,13 +37,14 @@ func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 	resp.Schema = schema.Schema{
 		Description: "An event schema, org-wide or (property_id) one property's own. Each change publishes a new version. Destroy removes every version of the event's schema and its mappings; a property's schema only its own.",
 		Attributes: map[string]schema.Attribute{
-			"id":              computedStr("Same as event_name, or <property_id>/<event_name> for a property's schema."),
-			"event_name":      schema.StringAttribute{Required: true, Description: "Event name (snake/dot case).", PlanModifiers: replaceStr()},
-			"property_id":     schema.StringAttribute{Optional: true, Description: "Property this schema is for (EV-57). Unset: org-wide. A property's own schema of an event replaces the org's for that property, and has its own versions. Changing it creates a new resource.", PlanModifiers: replaceStr()},
-			"json_schema":     schema.StringAttribute{Required: true, Description: "JSON Schema as a JSON object string (use jsonencode)."},
-			"default_sharing": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private or network."},
-			"version":         schema.Int64Attribute{Computed: true, Description: "Latest version."},
-			"status":          schema.StringAttribute{Computed: true, Description: "Schema status."},
+			"id":               computedStr("Same as event_name, or <property_id>/<event_name> for a property's schema."),
+			"event_name":       schema.StringAttribute{Required: true, Description: "Event name (snake/dot case).", PlanModifiers: replaceStr()},
+			"property_id":      schema.StringAttribute{Optional: true, Description: "Property this schema is for (EV-57). Unset: org-wide. A property's own schema of an event replaces the org's for that property, and has its own versions. Changing it creates a new resource.", PlanModifiers: replaceStr()},
+			"json_schema":      schema.StringAttribute{Required: true, Description: "JSON Schema as a JSON object string (use jsonencode)."},
+			"default_sharing":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private or network."},
+			"interest_context": schema.StringAttribute{Optional: true, Description: "How events of this name build interests (MK-6): buy, sell, source or none. Unset: the vocabulary's default, which is buy for an unknown name. sell and source interests are kept apart from the person's own taste and never shared."},
+			"version":          schema.Int64Attribute{Computed: true, Description: "Latest version."},
+			"status":           schema.StringAttribute{Computed: true, Description: "Schema status."},
 		},
 	}
 }
@@ -50,6 +52,11 @@ func (r *schemaResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 func (m *schemaModel) fill(row map[string]any) {
 	m.EventName, m.DefaultSharing, m.Status = str(row, "eventName"), str(row, "defaultSharing"), str(row, "status")
 	m.PropertyID = str(row, "propertyId")
+	if v, ok := row["interestContext"].(string); ok && v != "" {
+		m.InterestContext = types.StringValue(v)
+	} else {
+		m.InterestContext = types.StringNull()
+	}
 	m.ID = types.StringValue(scopedID(m.PropertyID.ValueString(), m.EventName.ValueString()))
 	m.JSONSchema = jsonValue(m.JSONSchema, row["jsonSchema"])
 	if v, ok := row["version"].(float64); ok {
@@ -66,6 +73,9 @@ func (r *schemaResource) put(ctx context.Context, m *schemaModel) error {
 	body := map[string]any{"eventName": m.EventName.ValueString(), "jsonSchema": js, "defaultSharing": m.DefaultSharing.ValueString()}
 	if p := m.PropertyID.ValueString(); p != "" {
 		body["propertyId"] = p
+	}
+	if c := m.InterestContext.ValueString(); c != "" {
+		body["interestContext"] = c
 	}
 	if err := r.c.Do(ctx, http.MethodPut, "schemas", nil, body, &row); err != nil {
 		return err
