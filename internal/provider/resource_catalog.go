@@ -16,6 +16,9 @@ func newCatalogResource() resource.Resource {
 		body["soldRetentionDays"] = v["soldRetentionDays"]
 		body["stockFromEvents"] = v["stockFromEvents"]
 		body["pairLevel"] = v["pairLevel"]
+		if g, ok := v["groupFallback"]; ok {
+			body["groupFallback"] = g
+		}
 		body["replaceMaxDeleteShare"] = v["replaceMaxDeleteShare"]
 		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(body), nil)
 	}
@@ -30,6 +33,7 @@ func newCatalogResource() resource.Resource {
 			{tf: "sold_retention_days", api: "soldRetentionDays", kind: kNumber, def: float64(90), desc: "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it, 1-365 (RC-21)."},
 			{tf: "stock_from_events", api: "stockFromEvents", kind: kBool, def: false, desc: "When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold (RC-23). Restock with PATCH /catalogs/items."},
 			{tf: "pair_level", api: "pairLevel", def: "auto", desc: "Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at (MK-39): auto (what people did with the item and, where it has none, with the items of its product group: the groupId of the catalog item, else the same brand and category), item (the item only) or group (the product group first)."},
+			{tf: "group_fallback", api: "groupFallback", kind: kJSON, desc: "The key an item without a productKey takes in this catalog (MK-39), as JSON (use jsonencode): {fields, priceBands}. fields are 1-6 of brand, category, owner, attributes.<key>; priceBands are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items."},
 			{tf: "replace_max_delete_share", api: "replaceMaxDeleteShare", kind: kNumber, def: float64(0.5), desc: "The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much (RC-38)."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
