@@ -16,8 +16,26 @@ API: GET/POST/DELETE `/api/v1/predictions`.
 ```terraform
 resource "bivrotha_prediction" "churn" {
   name     = "churn"
-  features = ["visits_30d", "orders_90d"]
+  features = ["events", "events_7d", "recency_days", "count.purchase"]
   purpose  = "PURPOSE_ANALYTICS"
+}
+
+# how much one customer will spend in the next 90 days
+resource "bivrotha_prediction" "spend" {
+  name     = "spend_90d"
+  kind     = "value"
+  features = ["events", "events_7d", "recency_days", "count.purchase"]
+  purpose  = "PURPOSE_ANALYTICS"
+  target   = jsonencode({ type = "sum", event = "purchase", path = "revenue" })
+}
+
+# which of three events comes first
+resource "bivrotha_prediction" "next" {
+  name     = "next_event_30d"
+  kind     = "next_event"
+  features = ["events", "active_days", "recency_days"]
+  purpose  = "PURPOSE_ANALYTICS"
+  classes  = ["connected_a", "connected_b", "connected_c"]
 }
 ```
 
@@ -33,6 +51,10 @@ resource "bivrotha_prediction" "churn" {
 - `epochs` (Number, Optional) Defaults to 200.
 - `holdout_pct` (Number, Optional) Defaults to 20.
 - `min_examples` (Number, Optional) Defaults to 100.
+- `kind` (String, Optional) `value`, `next_event` or `uplift`; leave it out for the yes-or-no model. The other kinds score people only.
+- `target` (String, Optional) kind `value`: JSON (use `jsonencode`) `{type = "sum", event, path}` or `{type = "days_to_next", event}`.
+- `classes` (List of String, Optional) kind `next_event`: 2 to 20 events; the model says which comes first.
+- `uplift` (String, Optional) kind `uplift`: JSON `{journey_id, goal_event}` of a journey with `holdout_pct`.
 - `label` (String, Optional) What the model predicts as JSON (use `jsonencode`): `{any_of = [{event, where = [{path, op, value}]}], absent}`. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with `absent`.
 - `population_audience_id` (String, Optional) Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events.
 
