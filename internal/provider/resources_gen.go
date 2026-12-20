@@ -43,6 +43,7 @@ func generatedResources() []func() resource.Resource {
 		newPropertyResource,
 		newRecommendSettingsResource,
 		newRecommendationSlotResource,
+		newRightsPolicyResource,
 		newSchemaResource,
 		newSchemaSettingsResource,
 		newSdkConfigResource,
