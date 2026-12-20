@@ -37,6 +37,9 @@ resource "bivrotha_recommendation_slot" "home" {
 - `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.
 - `min_items` (Number, Optional) At most `limit`. Fewer items than this answers no items with fallback `below_min`. Unset: 0. A request's own `minItems` wins.
 - `top_up` (Boolean, Optional) `true` fills a list shorter than `limit` from the fallbacks; each added item is marked `fallback`. Unset: false. A request's own `topUp` wins.
+- `attribution` (String, Optional) JSON: `clickWindowDays` 1-30 (default 7) and `viewWindowDays` 0-30 (default 1; 0 turns view-through off): how long after a click or a view a purchase still counts for the slot.
+- `goals` (String, Optional) JSON list of at most 10 `{event, match}`: events that count as a conversion of the slot besides a purchase, each reported as its own rate. `match` is `item` or `owner`; write it out, the API answers it with its default `item`.
+- `primary_goal` (String, Optional) Default `click`. The goal the report's lift is computed on: `click`, `purchase` or the `event` of one of the goals.
 
 ### Read-Only
 
