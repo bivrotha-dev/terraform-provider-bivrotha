@@ -59,6 +59,7 @@
   "storeRetention": "STORE",
   "transformations": "NAME",
   "users": "EMAIL@PROP",
+  "vocabulary": "default",
   "warehouseConnections": "NAME",
   "warehouseExports": "NAME",
   "warehouseModels": "NAME",
