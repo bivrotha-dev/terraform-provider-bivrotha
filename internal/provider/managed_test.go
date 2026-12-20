@@ -30,7 +30,7 @@ func TestManagedKeysMatchTheCLI(t *testing.T) {
 	}
 	// the sample of tools/sdk-gen/config-keys.mjs, under the API's field names
 	sample := vals{"name": "NAME", "propertyId": "PROP", "connector": "CONN", "sourceKey": "SRC",
-		"catalog": "CAT", "url": "URL", "email": "EMAIL", "hostname": "NAME", "key": "NAME", "eventName": "NAME"}
+		"catalog": "CAT", "url": "URL", "email": "EMAIL", "hostname": "NAME", "key": "NAME", "eventName": "NAME", "category": "NAME", "term": "NAME"}
 	for typ, mk := range managedKinds {
 		w, ok := want[mk.kind]
 		if !ok {

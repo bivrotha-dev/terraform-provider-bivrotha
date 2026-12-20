@@ -23,6 +23,7 @@ func newRecommendSettingsResource() resource.Resource {
 				"0 to 20. List only what the org changes; use jsonencode."},
 			{tf: "size_system", api: "sizeSystem", desc: "The org's default size system."},
 			{tf: "half_life_days", api: "halfLifeDays", kind: kNumber, desc: "Half-life of popularity and co-visit counts in days, 1 to 365 (default 7)."},
+			{tf: "impression_memory", api: "impressionMemory", kind: kBool, desc: "Keep, per person and item, how often an item was shown and whether it was clicked, for 30 days, so a slot's rules.fatigue works (RC-68). Default false; turning it off deletes what was kept."},
 		},
 		id: func(vals) string { return "recommend_settings" },
 		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
@@ -37,6 +38,9 @@ func newRecommendSettingsResource() resource.Resource {
 			if r["halfLifeDays"] != nil {
 				out["halfLifeDays"] = r["halfLifeDays"]
 			}
+			if r["impressionMemory"] != nil {
+				out["impressionMemory"] = r["impressionMemory"]
+			}
 			return out, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
@@ -46,6 +50,10 @@ func newRecommendSettingsResource() resource.Resource {
 				"sizeSystem":    v["sizeSystem"],
 				"halfLifeDays":  v["halfLifeDays"],
 			}
+			// the memory is switched only by a config that names it: leaving it out leaves it as it is
+			if v["impressionMemory"] != nil {
+				body["impressionMemory"] = v["impressionMemory"]
+			}
 			return nil, c.Do(ctx, http.MethodPut, "recommend/settings", nil, body, nil)
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
@@ -54,6 +62,9 @@ func newRecommendSettingsResource() resource.Resource {
 				"signalWeights": weightsPut(nil, v["signalWeights"]),
 				"sizeSystem":    nil,
 				"halfLifeDays":  nil,
+			}
+			if v["impressionMemory"] != nil {
+				body["impressionMemory"] = false
 			}
 			return c.Do(ctx, http.MethodPut, "recommend/settings", nil, body, nil)
 		},
