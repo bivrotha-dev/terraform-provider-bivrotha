@@ -34,6 +34,7 @@ resource "bivrotha_schema" "order_placed" {
   its own versions; destroying it removes only its own.
 - `json_schema` (String, Required) JSON Schema object, use `jsonencode`.
 - `default_sharing` (String, Optional) `private` (default) or `network`.
+- `interest_context` (String, Optional) How events of this name build interests: `buy`, `sell`, `source` or `none`. Unset keeps the vocabulary default (`buy` for an unknown name). `sell` and `source` interests are kept apart from the person's own taste and never shared.
 
 ### Read-Only
 

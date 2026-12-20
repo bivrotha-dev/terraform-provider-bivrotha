@@ -25,4 +25,4 @@ data "bivrotha_schema" "order_placed" {
 
 ### Read-Only
 
-- `id`, `json_schema`, `default_sharing`, `status` (String); `version` (Number)
+- `id`, `json_schema`, `default_sharing`, `interest_context`, `status` (String); `version` (Number)
