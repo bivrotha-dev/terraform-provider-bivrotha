@@ -44,6 +44,7 @@ resource "bivrotha_recommendation_slot" "home" {
 - `primary_goal` (String, Optional) Default `click`. The goal the report's lift is computed on: `click`, `purchase` or the `event` of one of the goals.
 - `paging` (Boolean, Optional) `true` stores the ranked list of every first call (up to 1000 items) so `nextCursor` pages through it. Unset: false. A request's own `paging` wins.
 - `mix` (String, Optional) JSON (use `jsonencode`): a list of 2 to 5 `{strategy, share, itemId, itemIds, segmentId}` blended into one list by share, used instead of `strategy`. A flag variant that maps to a strategy replaces it. A request's own `strategy` or `mix` wins.
+- `links` (String, Optional) Default of a recommend request's `links` as JSON (use `jsonencode`): `true`, or `{onUnavailable = "similar" or "original", fallbackUrl = "https://...", ttlDays = 1-90, image = true}`. Every item then gets a `clickUrl` (and `imageUrl`) that records the click and goes to the item, or to a similar one when it has sold; server callers only. Unset: none. A request's own `links` win.
 
 ### Read-Only
 

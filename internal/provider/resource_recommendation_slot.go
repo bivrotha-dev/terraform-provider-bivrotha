@@ -34,6 +34,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "primary_goal", api: "primaryGoal", def: "click", desc: "The goal the report's lift is computed on: click, purchase or the event of one of the goals."},
 			{tf: "paging", api: "paging", kind: kBool, desc: "true stores the ranked list of every first call (up to 1000 items) so nextCursor pages through it (RC-50). Unset: false. A request's own paging wins."},
 			{tf: "mix", api: "mix", kind: kJSON, desc: "Blend of 2 to 5 strategies as JSON (use jsonencode): a list of {strategy, share, itemId, itemIds, segmentId}, interleaved by share and used instead of the slot's strategy (RC-58). A flag variant that maps to a strategy replaces it. A request's own strategy or mix wins. Leave it out for none."},
+			{tf: "links", api: "links", kind: kJSON, desc: "Default of a recommend request's links as JSON (use jsonencode): true, or {onUnavailable = \"similar\" or \"original\", fallbackUrl = \"https://...\", ttlDays = 1-90, image = true}. Every item then gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold; server callers only. Unset: none. A request's own links win."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
