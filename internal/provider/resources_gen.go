@@ -45,6 +45,7 @@ func generatedResources() []func() resource.Resource {
 		newIdentityKindResource,
 		newIdentityRulesResource,
 		newInterestAliasResource,
+		newInterestSettingsResource,
 		newJourneyResource,
 		newLogDrainResource,
 		newJourneySettingsResource,
