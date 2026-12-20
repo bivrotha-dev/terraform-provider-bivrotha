@@ -49,6 +49,20 @@ func journeyCamel(def any) any {
 			d[k] = camelShallow(x)
 		}
 	}
+	// AJ-35: exitOn entries may be {event, keyPath, anyKey}; AJ-36: the earlier spelling of the flag
+	if exits, ok := d["exitOn"].([]any); ok {
+		out := make([]any, len(exits))
+		for i, e := range exits {
+			out[i] = camelShallow(e)
+		}
+		d["exitOn"] = out
+	}
+	if v, has := d["exitOnAudienceExit"]; has {
+		if _, both := d["exitWhenNotMember"]; !both {
+			d["exitWhenNotMember"] = v
+		}
+		delete(d, "exitOnAudienceExit")
+	}
 	if steps, ok := d["steps"].(map[string]any); ok {
 		out := make(map[string]any, len(steps))
 		for name, step := range steps {

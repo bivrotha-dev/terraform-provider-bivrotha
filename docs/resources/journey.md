@@ -33,6 +33,8 @@ resource "bivrotha_journey" "welcome" {
 
 - `name` (String, Required, forces replacement)
 - `status` (String, Optional) `draft`, `live` or `paused`.
+- `enrol_existing` (Boolean, Optional, write-only) Only when `status` changes to `live`: an audience entry that enrols on `enter` also enrols the members already in the audience. Without it only people who join after go-live enter.
+- `on_resume` (String, Optional, write-only) Only when a paused journey goes `live`: `continue` (default) runs every overdue enrolment now, `skip_missed` also suppresses the sends that fell due while paused, `shift` moves every wait forward by the pause.
 - `definition` (String, Optional) JSON, use `jsonencode`. At most 200 steps and waits of up to 366 days; see the journey limits in `GET /api/v1/limits`.
 
 The `definition` accepts the journey fields added for sending:
