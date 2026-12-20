@@ -31,6 +31,7 @@ func generatedResources() []func() resource.Resource {
 		newCatalogTriggersResource,
 		newCompletenessSetResource,
 		newComputedTraitResource,
+		newComputedTraitSetResource,
 		newConnectorInboundResource,
 		newConnectorSourceResource,
 		newConsentCategoryMapResource,

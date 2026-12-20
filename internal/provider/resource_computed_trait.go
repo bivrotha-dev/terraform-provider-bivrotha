@@ -23,7 +23,7 @@ func newComputedTraitResource() resource.Resource {
 			{tf: "aspect", api: "aspect", desc: "Also write the value to this number, ratio or score aspect as a derived aspect."},
 			{tf: "agg", api: "agg", required: true, desc: "Aggregate (count, sum, avg, min, max, first, last, last_at, first_at, days_since_last, distinct_days, unique_count, most_frequent, top_k, ratio, completeness, formula, expr)."},
 			{tf: "window_days", api: "windowDays", kind: kNumber, desc: "Window, 1-366 days. Leave it out (without window) for the lifetime: every event since the trait was defined, history included. Not for a ratio, a formula, an expr and a completeness set."},
-			{tf: "group_by", api: "groupBy", desc: "count, sum, avg, min or max per value of this event field; read one key as the trait <name>.<key>."},
+			{tf: "group_by", api: "groupBy", desc: "count, sum, avg, min, max or most_frequent per value of this event field; read one key as the trait <name>.<key>."},
 			{tf: "max_keys", api: "maxKeys", kind: kNumber, desc: "Keys kept with group_by, 1-50 (default 20); the rest add up under _other."},
 			{tf: "k", api: "k", kind: kNumber, desc: "top_k: how many values it reports, 1-20 (default 5)."},
 			{tf: "ratio", api: "ratio", kind: kJSON, desc: "agg ratio only: JSON {numerator, denominator}, the names of two other traits (per key when both have the same group_by)."},

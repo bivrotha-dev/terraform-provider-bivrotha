@@ -35,7 +35,7 @@ resource "bivrotha_computed_trait" "orders_30d" {
 - `events` (String, Optional) JSON list of 1-10 event names counted together, instead of `event` (`*` stands alone).
 - `formula` (String, Optional) agg `formula` only: `+ - * /` and parentheses over the names of other number traits (at most 10, 256 characters), e.g. `sales_30d / listings_30d`. No event, window or other setting; a trait a formula reads cannot be deleted.
 - `window_days` (Number, Optional) Window, 1-366 days. Leave it out (without `window`) for the lifetime: every event since the trait was defined, history included. Not for a ratio, a formula, an expr and a completeness set.
-- `group_by` (String, Optional) count, sum, avg, min or max per value of this event field.
+- `group_by` (String, Optional) count, sum, avg, min, max or most_frequent per value of this event field.
 - `max_keys` (Number, Optional) Keys kept with `group_by`, 1-50 (default 20).
 - `k` (Number, Optional) top_k: values reported, 1-20 (default 5).
 - `ratio` (String, Optional) agg ratio: JSON `{numerator, denominator}`, two other traits.

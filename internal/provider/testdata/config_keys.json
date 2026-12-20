@@ -9,6 +9,7 @@
   "catalogFeeds": "CAT:URL",
   "catalogSynonyms": "NAME",
   "catalog_triggers": "default",
+  "computedTraitSets": "NAME",
   "computedTraits": "NAME",
   "connectorInbound": "CONN/SRC",
   "connectors": "CONN/SRC",
