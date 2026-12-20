@@ -36,3 +36,4 @@ resource "bivrotha_lookalike_config" "this" {
 - `network_opt_in` (Boolean) Contribute to and query the network index. Default false.
 - `block_weights` (String) JSON object of embedding block weights (use `jsonencode`).
 - `dp_epsilon` (Number) Laplace noise budget per site-scope query; unset = off. Network scope is always noised.
+- `ltv_stream` (String) The revenue stream a customer's value is read from (the best_customers seed, the value features and the lifetime-value quantiles): `revenue` (default; purchase and subscription revenue), `gmv`, `fees`, `tax`, `shipping`, `payout`, `refund`, `platform_revenue` or `credit`. A stream is never added to another. A change queues an index rebuild. Destroy sets it back to `revenue`.
