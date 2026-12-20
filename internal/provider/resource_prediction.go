@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"net/http"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -13,7 +14,7 @@ func newPredictionResource() resource.Resource {
 		desc: "A prediction model spec. An edit clears the trained weights so the next run retrains. Destroy retires it.",
 		fields: []field{
 			{tf: "name", api: "name", required: true, replace: true, desc: "Model name."},
-			{tf: "features", api: "features", kind: kStrings, required: true, desc: "Feature names."},
+			{tf: "features", api: "features", kind: kStrings, desc: "Feature names; required unless source is external."},
 			{tf: "purpose", api: "purpose", required: true, desc: "PURPOSE_* the model serves."},
 			{tf: "l2", api: "l2", kind: kNumber, def: 0.01, desc: "L2 regularisation."},
 			{tf: "learning_rate", api: "learning_rate", kind: kNumber, def: 0.5, desc: "Learning rate."},
@@ -30,6 +31,9 @@ func newPredictionResource() resource.Resource {
 			{tf: "label", api: "label", kind: kJSON, desc: "What the model predicts as JSON (use jsonencode): {any_of = [{event, where = [{path, op, value}]}], absent}. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with absent. Leave it out to keep label_event."},
 			{tf: "anchor_event", api: "anchor_event", desc: "Score each person from their own first occurrence of this event (or the milestone of this key) instead of from the same moment for everyone; needs anchor_observe_hours. A binary person model only."},
 			{tf: "anchor_observe_hours", api: "anchor_observe_hours", kind: kNumber, desc: "With anchor_event: the hours after the anchor that the features are read from (1 to 720); a person is scored once this window has closed, while the horizon is still open."},
+			{tf: "source", api: "source", desc: "Set to external for scores you compute yourself and upload with PUT /api/v1/predictions/{name}/scores: the model is never trained and needs only purpose, card and, optionally, stale_after_days."},
+			{tf: "card", api: "card", kind: kJSON, desc: "source external: what the scores are, as JSON (use jsonencode): {target, description, owner, version, metrics, url}; target is required."},
+			{tf: "stale_after_days", api: "stale_after_days", kind: kNumber, desc: "source external: days after which a score that was not uploaded again is deleted (1 to 365, default 30)."},
 			{tf: "population_audience_id", api: "population_audience_id", desc: "Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events."},
 			{tf: "activity_events", api: "activity_events", kind: kStrings, desc: "The events that count as the person being active: the * label and the base features count only these. Leave it out for any event."},
 			{tf: "property_id", api: "property_id", desc: "Train and score on this property's events only. Joined with property_ids."},
@@ -77,6 +81,11 @@ func newPredictionResource() resource.Resource {
 				delete(spec, "anchor_event")
 				delete(spec, "anchor_observe_hours")
 				spec["anchor"] = vals{"event": ev, "observe_hours": hours}
+			}
+			if spec["source"] == "external" { // PF-96: the model is defined by name, never by a template or a trained spec
+				delete(spec, "features")
+				spec["orgId"] = c.Org
+				return nil, c.Do(ctx, http.MethodPut, "predictions/"+url.PathEscape(sv(v, "name")), nil, spec, nil)
 			}
 			return nil, c.Do(ctx, http.MethodPost, "predictions", nil, vals{"orgId": c.Org, "spec": spec}, nil)
 		},
