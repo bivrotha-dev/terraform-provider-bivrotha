@@ -39,7 +39,7 @@ resource "bivrotha_warehouse_model" "orders" {
 - `primary_key` (List of String, Required)
 - `watermark_column` (String, Optional)
 - `interval_seconds` (Number, Optional) Defaults to 3600.
-- `mapping` (String, Required) JSON.
+- `mapping` (String, Required) Column mapping as JSON (use `jsonencode`): subjectColumn, timeColumn, purposes and `target` (events by default; traits, preferences, consent, audience_members, groups, external_ids, refunds or catalog), each target with its own columns. Example for a table of consent changes: `jsonencode({ target = "consent", subjectColumn = "customer_id", purposesColumn = "purposes" })`.
 
 ### Read-Only
 

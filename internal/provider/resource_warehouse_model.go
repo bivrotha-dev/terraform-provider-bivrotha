@@ -21,7 +21,7 @@ func newWarehouseModelResource() resource.Resource {
 			{tf: "primary_key", api: "primaryKey", kind: kStrings, required: true, replace: true, desc: "Primary key columns."},
 			{tf: "watermark_column", api: "watermarkColumn", replace: true, desc: "Incremental sync column."},
 			{tf: "interval_seconds", api: "intervalSeconds", kind: kNumber, def: 3600.0, desc: "Sync interval."},
-			{tf: "mapping", api: "mapping", kind: kJSON, required: true, replace: true, desc: "Column mapping (subjectColumn, purposes...) as JSON."},
+			{tf: "mapping", api: "mapping", kind: kJSON, required: true, replace: true, desc: "Column mapping as JSON: subjectColumn, timeColumn, purposes and `target` (events by default; traits, preferences, consent, audience_members, groups, external_ids, refunds or catalog), each target with its own columns."},
 		},
 		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
 			return c.findIn(ctx, "warehouse/models", nil, "id", sv(v, "$id"))
