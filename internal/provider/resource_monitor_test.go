@@ -59,3 +59,30 @@ func TestMonitorBodyMetric(t *testing.T) {
 		t.Fatalf("paused goes on update: %v", up)
 	}
 }
+
+func TestMonitorBodyReportAndDrop(t *testing.T) {
+	c := &Client{Org: "o1"}
+	src := map[string]any{"kind": "report", "reportId": "r1", "value": "total"}
+	rep := monitorBody(c, vals{"name": "n", "metric": "report_value", "source": src, "rule": "drop", "dropFactor": 0.4, "baseline": "same_hour_weekday", "notifyRecovery": false, "windowMinutes": 1440.0}, nil)
+	if rep["metric"] != "report_value" || !reflect.DeepEqual(rep["source"], src) || rep["dropFactor"] != 0.4 || rep["baseline"] != "same_hour_weekday" || rep["notifyRecovery"] != false {
+		t.Fatalf("report monitor: %v", rep)
+	}
+	if _, ok := rep["target"]; ok {
+		t.Fatalf("a report monitor has no target: %v", rep)
+	}
+	if _, ok := rep["params"]; ok {
+		t.Fatalf("a report monitor sends no params: %v", rep)
+	}
+	filters := []any{map[string]any{"dim": "country", "op": "eq", "value": "DE"}}
+	ev := monitorBody(c, vals{"name": "n", "event": "signup", "rule": "any", "filters": filters}, nil)
+	if !reflect.DeepEqual(ev["filters"], filters) || !reflect.DeepEqual(ev["target"], vals{"type": "event", "event": "signup"}) {
+		t.Fatalf("event monitor with filters: %v", ev)
+	}
+	up := monitorBody(c, vals{"name": "n", "event": "signup", "rule": "drop"}, vals{"filters": filters, "dropFactor": 0.5})
+	if x, ok := up["dropFactor"]; !ok || x != nil {
+		t.Fatalf("a removed drop_factor is sent as null: %v", up)
+	}
+	if f, ok := up["filters"].([]any); !ok || len(f) != 0 {
+		t.Fatalf("removed filters are sent as an empty list: %v", up)
+	}
+}
