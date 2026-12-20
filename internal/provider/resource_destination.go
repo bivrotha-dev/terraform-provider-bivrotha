@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -41,6 +42,8 @@ type destinationModel struct {
 	// MaxAttempts and MaxAgeHours bound the retries of one delivery (defaults 33 and 24).
 	MaxAttempts types.Int64 `tfsdk:"max_attempts"`
 	MaxAgeHours types.Int64 `tfsdk:"max_age_hours"`
+	// RatePerSec (AJ-53) caps the requests per second sent to the destination; 0 is unlimited.
+	RatePerSec types.Float64 `tfsdk:"rate_per_sec"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -74,6 +77,8 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
 			"max_age_hours": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(24),
 				Description: "Hours a delivery is retried after it was queued (1 to 168)."},
+			"rate_per_sec": schema.Float64Attribute{Optional: true, Computed: true, Default: float64default.StaticFloat64(0),
+				Description: "Requests per second sent to the destination (0 to 10000); 0 is unlimited. A backlog is delivered at this rate instead of being rejected with 429."},
 		},
 	}
 }
@@ -108,6 +113,11 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	}
 	if n, ok := row["maxAgeHours"].(float64); ok {
 		m.MaxAgeHours = types.Int64Value(int64(n))
+	}
+	// the API leaves an unlimited rate out
+	m.RatePerSec = types.Float64Value(0)
+	if n, ok := row["ratePerSec"].(float64); ok {
+		m.RatePerSec = types.Float64Value(n)
 	}
 	live, ok := row["config"].(map[string]any)
 	if !ok {
@@ -155,6 +165,9 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.MaxAgeHours.IsNull() && !m.MaxAgeHours.IsUnknown() {
 		b["maxAgeHours"] = m.MaxAgeHours.ValueInt64()
+	}
+	if !m.RatePerSec.IsNull() && !m.RatePerSec.IsUnknown() {
+		b["ratePerSec"] = m.RatePerSec.ValueFloat64()
 	}
 	return b, nil
 }

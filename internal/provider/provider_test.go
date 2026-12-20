@@ -353,6 +353,24 @@ func TestDestinationRetryLimits(t *testing.T) {
 	}
 }
 
+// rate_per_sec is sent on create and read back (AJ-53); the API leaves an unlimited rate out.
+func TestDestinationRatePerSec(t *testing.T) {
+	f, c := newFake(t)
+	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
+	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), RatePerSec: types.Float64Value(25)})
+	m := get[destinationModel](t, st)
+	if row := f.data["destinations"][m.ID.ValueString()]; row["ratePerSec"] != float64(25) {
+		t.Fatalf("not sent on create: %v", row)
+	}
+	delete(f.data["destinations"][m.ID.ValueString()], "ratePerSec") // unlimited
+	st, _ = h.read(st)
+	if got := get[destinationModel](t, st); got.RatePerSec.ValueFloat64() != 0 {
+		t.Fatalf("read drift: %+v", got)
+	}
+}
+
 func TestAudience(t *testing.T) {
 	_, c := newFake(t)
 	h := newCRUD(t, c, newAudienceResource().(resource.ResourceWithImportState))
