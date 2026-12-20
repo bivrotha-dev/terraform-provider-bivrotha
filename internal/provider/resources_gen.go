@@ -78,6 +78,8 @@ func generatedResources() []func() resource.Resource {
 		newServiceAccountFederationResource,
 		newServiceAccountResource,
 		newSourceResource,
+		newTeamGrantResource,
+		newTeamResource,
 		newTransformationResource,
 		newVaultKeyResource,
 		newWarehouseConnectionResource,
