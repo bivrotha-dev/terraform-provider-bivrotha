@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 
@@ -17,7 +18,7 @@ func newIdentityRulesResource() resource.Resource {
 			{tf: "priority", api: "priority", kind: kStrings, required: true, desc: "Methods in priority order: network_handoff, contact_token, tenant_contact (same email or phone inside this organization; off until listed), account_id, external_id, property_id."},
 			{tf: "limits", api: "limits", kind: kJSON, def: "{}", desc: "Per-method link limits as a JSON object (keys: network_handoff, contact_token, account_id, property_id), plus account_id_per_property_id (1 to 20): how many different accounts one anonymous id may be seen with before it is treated as a shared device. Also accounts_per_property_id: the most distinct accounts one anonymous id may be linked to before a further account is a conflict, not a link."},
 			{tf: "shared_device_weight", api: "sharedDeviceWeight", kind: kNumber, def: float64(0.5), desc: "How much an anonymous event from a device that carried more than one account counts, 0 to 1 (default 0.5; 1 turns the discount off)."},
-			{tf: "cluster_cap", api: "clusterCap", kind: kNumber, desc: "Identifiers one profile may hold before it freezes, 2 to 1000 and at most what the plan allows (50 when unset). A frozen profile takes no new identifiers and no merges until it is reviewed."},
+			{tf: "cluster_cap", api: "clusterCap", kind: kNumber, desc: "Identifiers one profile may hold before it freezes, 2 to 1000 and at most what the plan allows (50 when unset). A frozen profile takes no new identifiers and no merges until it is reviewed. The organization's rules only: not with property_id."},
 			{tf: "property_id", api: "propertyId", kind: kString, replace: true, desc: "The property whose own rules these are. Leave it out for the org's rules. Changing it creates new rules."},
 		},
 		id: func(v vals) string {
@@ -62,10 +63,13 @@ func newIdentityRulesResource() resource.Resource {
 			if w := v["sharedDeviceWeight"]; w != nil {
 				body["sharedDeviceWeight"] = w
 			}
+			p, _ := v["propertyId"].(string)
 			if n := v["clusterCap"]; n != nil {
+				if p != "" {
+					return nil, errors.New("cluster_cap is the organization's: leave it out when property_id is set (a profile spans properties)")
+				}
 				body["clusterCap"] = n
 			}
-			p, _ := v["propertyId"].(string)
 			return nil, c.Do(ctx, http.MethodPost, "identity/rules", identityRulesQuery(p), body, nil)
 		},
 	}

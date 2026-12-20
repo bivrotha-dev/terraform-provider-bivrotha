@@ -38,7 +38,7 @@ resource "bivrotha_identity_rules" "kiosk" {
 - `limits` (String, Optional) JSON object of per-method link limits (`property_id`, `account_id`, `contact_token`, ...) and `accounts_per_property_id`, the most distinct accounts one anonymous id may be linked to: a further account is a conflict, not a link. Defaults to `{}`.
 - `shared_device_weight` (Number, Optional) How much an anonymous event from a device that carried more than
   one account counts, 0 to 1. Defaults to `0.5`; `1` turns the discount off.
-- `cluster_cap` (Number, Optional) Identifiers one profile may hold before it freezes, 2 to 1000 and at most what the plan allows (50 when unset). A frozen profile takes no new identifiers and no merges until it is reviewed.
+- `cluster_cap` (Number, Optional) Identifiers one profile may hold before it freezes, 2 to 1000 and at most what the plan allows (50 when unset). A frozen profile takes no new identifiers and no merges until it is reviewed. The organization's rules only: not with `property_id`.
 - `property_id` (String, Optional) The property whose own rules these are; leave it out for the org's rules. The rules of the property that observed an event decide its merge, and a property without its own rules follows the org's. Changing it creates new rules. Destroying a property's rules removes its override.
 
 ### Read-Only

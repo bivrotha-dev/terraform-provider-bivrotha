@@ -30,7 +30,7 @@ func TestIdentityRulesPerProperty(t *testing.T) {
 	r := newIdentityRulesResource().(*docResource)
 	ctx := context.Background()
 	prop := "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21"
-	v := vals{"priority": []any{"account_id"}, "clusterCap": 200.0, "propertyId": prop}
+	v := vals{"priority": []any{"account_id"}, "propertyId": prop}
 
 	if r.id(v) != prop || r.id(vals{}) != "identity_rules" {
 		t.Fatalf("ids: %q %q", r.id(v), r.id(vals{}))
@@ -41,8 +41,11 @@ func TestIdentityRulesPerProperty(t *testing.T) {
 	if _, err := r.write(ctx, c, v, nil); err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"clusterCap":200,"limits":{},"priority":["account_id"]}`; posted != want {
+	if want := `{"limits":{},"priority":["account_id"]}`; posted != want {
 		t.Fatalf("body %s", posted)
+	}
+	if _, err := r.write(ctx, c, vals{"priority": []any{"account_id"}, "clusterCap": 200.0, "propertyId": prop}, nil); err == nil {
+		t.Fatal("a property's own rules take no cluster_cap")
 	}
 	row, err := r.read(ctx, c, v)
 	if err != nil || row["clusterCap"] != 200.0 {
