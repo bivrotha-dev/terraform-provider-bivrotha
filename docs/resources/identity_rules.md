@@ -9,7 +9,7 @@ description: |-
 
 The org's identity resolution rules. There is one per org, and each change saves a new version that applies to future observations. Destroy leaves the last version active.
 
-API: GET/POST `/api/v1/identity/rules`.
+API: GET/POST/DELETE `/api/v1/identity/rules` (`propertyId` for a property's own rules).
 
 ## Example Usage
 
@@ -19,6 +19,14 @@ resource "bivrotha_identity_rules" "this" {
   limits   = jsonencode({ contact_token = 5 })
 
   shared_device_weight = 0.5
+  cluster_cap          = 200
+}
+
+# One property with its own, stricter rules
+resource "bivrotha_identity_rules" "kiosk" {
+  property_id = bivrotha_property.kiosk.id
+  priority    = ["account_id", "property_id"]
+  limits      = jsonencode({ account_id = 1, property_id = 2 })
 }
 ```
 
@@ -30,6 +38,8 @@ resource "bivrotha_identity_rules" "this" {
 - `limits` (String, Optional) JSON object of per-method link limits (`property_id`, `account_id`, `contact_token`, ...) and `accounts_per_property_id`, the most distinct accounts one anonymous id may be linked to: a further account is a conflict, not a link. Defaults to `{}`.
 - `shared_device_weight` (Number, Optional) How much an anonymous event from a device that carried more than
   one account counts, 0 to 1. Defaults to `0.5`; `1` turns the discount off.
+- `cluster_cap` (Number, Optional) Identifiers one profile may hold before it freezes, 2 to 1000 and at most what the plan allows (50 when unset). A frozen profile takes no new identifiers and no merges until it is reviewed.
+- `property_id` (String, Optional) The property whose own rules these are; leave it out for the org's rules. The rules of the property that observed an event decide its merge, and a property without its own rules follows the org's. Changing it creates new rules. Destroying a property's rules removes its override.
 
 ### Read-Only
 
@@ -39,4 +49,7 @@ resource "bivrotha_identity_rules" "this" {
 
 ```shell
 terraform import bivrotha_identity_rules.this 'identity_rules'
+
+# a property's own rules: the property id
+terraform import bivrotha_identity_rules.kiosk '<property id>'
 ```
