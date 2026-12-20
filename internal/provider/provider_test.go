@@ -393,8 +393,8 @@ func TestDestinationOnErasure(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
-		Enabled: types.BoolValue(true), OnErasure: s("forward")})
+	st := h.create(withDeliveryDefaults(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), OnErasure: s("forward")}))
 	m := get[destinationModel](t, st)
 	if row := f.data["destinations"][m.ID.ValueString()]; row["onErasure"] != "forward" {
 		t.Fatalf("not sent on create: %v", row)
@@ -417,8 +417,8 @@ func TestDestinationRatePerSec(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
-		Enabled: types.BoolValue(true), DeliveryMaxPerSec: types.Float64Value(25)})
+	st := h.create(withDeliveryDefaults(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), DeliveryMaxPerSec: types.Float64Value(25)}))
 	m := get[destinationModel](t, st)
 	row := f.data["destinations"][m.ID.ValueString()]
 	if d, _ := row["delivery"].(map[string]any); d["maxPerSecond"] != float64(25) {

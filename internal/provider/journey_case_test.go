@@ -18,14 +18,6 @@ const snakeJourney = `{"entry":{"type":"segment","segment_id":"vip"},"start":"w"
 	`"x":{"type":"branch","cond":{"type":"feature","key":"plan","equals":{"min_value":1}},"if_true":"y","if_false":"y"},` +
 	`"y":{"type":"exit"}}}`
 
-func parse(t *testing.T, s string) any {
-	var v any
-	if err := json.Unmarshal([]byte(s), &v); err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
 func TestJourneyCamel(t *testing.T) {
 	got := journeyCamel(parse(t, snakeJourney)).(map[string]any)
 	if got["reentrySecs"] != float64(60) || got["reentry_secs"] != nil {
