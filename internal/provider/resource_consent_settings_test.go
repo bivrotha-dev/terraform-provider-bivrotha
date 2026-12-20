@@ -73,3 +73,17 @@ func TestConsentSettingsReadWithoutRegions(t *testing.T) {
 		t.Fatalf("defaults with no regions must read as absent: %v %v", got, err)
 	}
 }
+
+// CS-18: notice versions read back sorted by effective time, then version, in the input shape.
+func TestConsentNoticesSorted(t *testing.T) {
+	got := consentNotices([]any{
+		map[string]any{"version": "v2", "effectiveAt": "2027-01-01T00:00:00.000Z", "material": true, "graceDays": float64(30), "textHash": nil, "extra": 1},
+		map[string]any{"version": "v1", "effectiveAt": "2026-01-01T00:00:00.000Z", "material": false, "graceDays": float64(0), "textHash": nil},
+	})
+	if len(got) != 2 || sv(got[0].(map[string]any), "version") != "v1" {
+		t.Fatalf("sorted by effective time: %v", got)
+	}
+	if _, has := got[1].(map[string]any)["extra"]; has {
+		t.Fatal("unknown members are not kept")
+	}
+}
