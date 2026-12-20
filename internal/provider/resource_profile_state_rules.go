@@ -34,7 +34,8 @@ func newProfileStateRulesResource() resource.Resource {
 			"each apply replaces the scope's rules. Destroy drops them, so the next level up applies again.",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", replace: true, desc: "A property of the org; unset for the org's own rules."},
-			{tf: "lifecycle", api: "lifecycle", kind: kJSON, desc: "JSON object (use jsonencode): lapsingAfterDays, newMaxSessions, engagedMinSessions, engagedWithinDays, sessionEvents, activityEvents. Give only the fields you change."},
+			// not `lifecycle`: Terraform reserves that root name for the meta-argument
+			{tf: "lifecycle_rules", api: "lifecycle", kind: kJSON, desc: "JSON object (use jsonencode): lapsingAfterDays, newMaxSessions, engagedMinSessions, engagedWithinDays, sessionEvents, activityEvents. Give only the fields you change."},
 			{tf: "intent", api: "intent", kind: kJSON, desc: "JSON object (use jsonencode): windowDays, purchaseReadyEvents, compareEvents, researchEvents, viewEvents, researchMinViews. Give only the fields you change."},
 			{tf: "updated_at", api: "updatedAt", computed: true, desc: "When the rules last changed."},
 		},

@@ -28,15 +28,15 @@ resource "bivrotha_profile_state_rules" "org" {
 }
 
 resource "bivrotha_profile_state_rules" "shop" {
-  property_id = bivrotha_property.shop.id
-  lifecycle   = jsonencode({ lapsingAfterDays = 60, activityEvents = ["listing_sold", "session_started"] })
+  property_id     = bivrotha_property.shop.id
+  lifecycle_rules = jsonencode({ lapsingAfterDays = 60, activityEvents = ["listing_sold", "session_started"] })
 }
 ```
 
 ## Schema
 
 - `property_id` (String, Optional) A property of the org; unset for the org's own rules. Changing it recreates the resource.
-- `lifecycle` (String, Optional) JSON object (use `jsonencode`): `lapsingAfterDays`, `newMaxSessions`, `engagedMinSessions`, `engagedWithinDays`, `sessionEvents`, `activityEvents`. Give only the fields you change.
+- `lifecycle_rules` (String, Optional) JSON object (use `jsonencode`): `lapsingAfterDays`, `newMaxSessions`, `engagedMinSessions`, `engagedWithinDays`, `sessionEvents`, `activityEvents`. Give only the fields you change.
 - `intent` (String, Optional) JSON object (use `jsonencode`): `windowDays`, `purchaseReadyEvents`, `compareEvents`, `researchEvents`, `viewEvents`, `researchMinViews`. Give only the fields you change.
 - `id` (String, Read-only) The property id, or `org`.
 - `updated_at` (String, Read-only) When the rules last changed.
