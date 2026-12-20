@@ -29,6 +29,7 @@ var wantResources = []string{
 	"bivrotha_lookalike_config", "bivrotha_lookalike_seed", "bivrotha_mapping",
 	"bivrotha_member", "bivrotha_member_policy", "bivrotha_milestones",
 	"bivrotha_monitor", "bivrotha_network_controls", "bivrotha_org",
+	"bivrotha_org_policy",
 	"bivrotha_prediction", "bivrotha_preference_centre", "bivrotha_preference_definition",
 	"bivrotha_preference_topic", "bivrotha_profile_change_settings", "bivrotha_profile_panel",
 	"bivrotha_profile_state_rules", "bivrotha_property", "bivrotha_property_app_clients",
