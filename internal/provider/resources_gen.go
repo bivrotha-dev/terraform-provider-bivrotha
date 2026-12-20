@@ -97,6 +97,7 @@ func generatedResources() []func() resource.Resource {
 func generatedDataSources() []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		newAudiencesListDataSource,
+		newCatalogOwnersDataSource,
 		newCatalogsListDataSource,
 		newComputedTraitsListDataSource,
 		newConsentPurposesListDataSource,

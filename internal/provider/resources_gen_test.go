@@ -42,7 +42,7 @@ var wantResources = []string{
 }
 
 var wantDataSources = []string{
-	"bivrotha_audiences", "bivrotha_catalogs", "bivrotha_computed_traits", "bivrotha_consent_purposes",
+	"bivrotha_audiences", "bivrotha_catalog_owners", "bivrotha_catalogs", "bivrotha_computed_traits", "bivrotha_consent_purposes",
 	"bivrotha_destinations", "bivrotha_properties", "bivrotha_property", "bivrotha_recommendation_slots",
 	"bivrotha_schema", "bivrotha_sources", "bivrotha_warehouse_connections",
 }
