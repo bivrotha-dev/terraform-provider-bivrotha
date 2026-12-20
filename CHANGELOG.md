@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha_computed_trait` takes `group_by`, `max_keys`, `k`, `ratio`, `currency` and `convert` (F-P15), `agg = "top_k"` and `"ratio"`, and `window_days = 0` for a lifetime total; `event` and `window_days` are optional in the schema (a ratio has neither; the API still requires them for the other aggregates).
 - Resource `bivrotha_interest_settings` (PF-33, PF-34, PF-37): event weights, private half-lives, what a purchase does to an interest and the event attributes that become private kinds. `bivrotha_profile_change_settings` takes `interest_rules`, `kinds_disabled` and `score_deltas` (PF-106); `bivrotha_property` takes `interest_attributes`.
 - Resource `bivrotha_connector_inbound`: the inbound mapping of a signed-envelope source (`inbound` rules by `<object>.<verb>`, `unmapped` drop or keep, `trust_person_id`), applied with PATCH `/api/v1/connectors/{connector}/{sourceKey}`.
 - `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
