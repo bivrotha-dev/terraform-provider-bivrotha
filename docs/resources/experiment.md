@@ -64,6 +64,9 @@ resource "bivrotha_experiment" "titles" {
 - `baseline_sd` (Number, Optional) Count and sum primary metric: per-person standard deviation in the control.
 - `analysis` (String, Optional, default `sequential`) `sequential` (always-valid p-value, safe to peek) or `fixed` (p-value withheld until the planned sample).
 - `auto_rollback` (Bool, Optional, default true) Unit item has no guardrails: set it to false.
+- `variance_reduction` (Bool, Optional, default true) Adjust conversion, count and sum metrics by what each person did before their first exposure (CUPED), when there is enough history. Draft only.
+- `end_at` (String, Optional) Planned end (RFC 3339): the experiment is stopped and its flag switched off at this time. Must be after the start.
+- `stop_at_sample_size` (Bool, Optional, default false) Stop and switch the flag off as soon as every arm has the planned sample.
 - `unit` (String, Optional) subject (default) or item (a catalog item, MK-37).
 - `design` (String, Optional) Unit item: split (default) or sequential (needs `schedule`).
 - `item_key` (String, Optional) Unit item: event attribute that carries the item id (default item_id).
