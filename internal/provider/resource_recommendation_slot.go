@@ -19,7 +19,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "catalog", api: "catalog", required: true, desc: "Catalog name."},
 			{tf: "strategy", api: "strategy", def: "for_you", desc: "Default strategy."},
 			{tf: "filters", api: "filters", kind: kJSON, def: "{}", desc: "Filters as JSON (use jsonencode)."},
-			{tf: "rules", api: "rules", kind: kJSON, def: "{}", desc: "Merchandising rules as JSON: pin, boost, bury, diversity. A boost or bury entry may carry op eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock."},
+			{tf: "rules", api: "rules", kind: kJSON, def: "{}", desc: "Merchandising rules as JSON: pin, boost, bury, diversity, explore {share 0..0.5}. A boost or bury entry may carry op eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock."},
 			{tf: "preferences", api: "preferences", kind: kJSON, def: "{}", desc: "Rules for stated preference keys as JSON (use jsonencode): {brand = {mode = \"lift\", weight = 1}, condition = {mode = \"filter\"}}. Modes off, lift (weight 0-5, default 0.5) and filter; a request's own preferences win per key."},
 			{tf: "limit", api: "limit", kind: kNumber, def: float64(10), desc: "Items returned, 1-100."},
 			{tf: "flag_key", api: "flagKey", desc: "Flag whose variants configure the slot (see variants)."},
