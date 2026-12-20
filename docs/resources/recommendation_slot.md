@@ -37,6 +37,8 @@ resource "bivrotha_recommendation_slot" "home" {
 - `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.
 - `min_items` (Number, Optional) At most `limit`. Fewer items than this answers no items with fallback `below_min`. Unset: 0. A request's own `minItems` wins.
 - `top_up` (Boolean, Optional) `true` fills a list shorter than `limit` from the fallbacks; each added item is marked `fallback`. Unset: false. A request's own `topUp` wins.
+- `paging` (Boolean, Optional) `true` stores the ranked list of every first call (up to 1000 items) so `nextCursor` pages through it. Unset: false. A request's own `paging` wins.
+- `mix` (String, Optional) JSON (use `jsonencode`): a list of 2 to 5 `{strategy, share, itemId, itemIds, segmentId}` blended into one list by share, used instead of `strategy`. A flag variant that maps to a strategy replaces it. A request's own `strategy` or `mix` wins.
 
 ### Read-Only
 

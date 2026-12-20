@@ -27,6 +27,8 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "fallbacks", api: "fallbacks", kind: kStrings, desc: "Non-personal strategies tried in order when the slot's strategy finds nothing (trending, popular, newest, popular_in_segment, back_in_stock, price_dropped; at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own fallbacks win."},
 			{tf: "min_items", api: "minItems", kind: kNumber, desc: "Fewer items than this (at most limit) answers no items with fallback below_min. Unset: 0. A request's own minItems wins."},
 			{tf: "top_up", api: "topUp", kind: kBool, desc: "true fills a list shorter than limit from the fallbacks; each added item is marked fallback. Unset: false. A request's own topUp wins."},
+			{tf: "paging", api: "paging", kind: kBool, desc: "true stores the ranked list of every first call (up to 1000 items) so nextCursor pages through it (RC-50). Unset: false. A request's own paging wins."},
+			{tf: "mix", api: "mix", kind: kJSON, desc: "Blend of 2 to 5 strategies as JSON (use jsonencode): a list of {strategy, share, itemId, itemIds, segmentId}, interleaved by share and used instead of the slot's strategy (RC-58). A flag variant that maps to a strategy replaces it. A request's own strategy or mix wins. Leave it out for none."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
