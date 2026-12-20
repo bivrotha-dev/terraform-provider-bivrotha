@@ -62,7 +62,7 @@ func (f *journeyAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "journeys" && r.Method == http.MethodPost:
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "j1"})
 	case p == "journeys":
-		_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": "j1", "name": "vip", "status": "live", "definition": f.def}})
+		_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": "j1", "name": "vip", "status": "live", "version": 1, "definition": f.def}})
 	case strings.HasSuffix(p, "/publish") && b["definition"] != nil:
 		f.def = journeyCamel(b["definition"])
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "j1", "version": 1})
@@ -108,9 +108,12 @@ func TestJourneyResourceSpelling(t *testing.T) {
 
 	st := docCreate(t, d, map[string]any{"name": "vip", "status": "live", "definition": snakeJourney})
 	want := []string{"POST journeys?case=", "POST journeys/j1/publish?case=", "POST journeys/j1/status?case=",
-		"PUT config/state?case="} // DX-71: the journey is then registered as managed
+		"GET journeys?case=camel", "PUT config/state?case="} // DX-71: the journey is then registered as managed
 	if !reflect.DeepEqual(f.calls, want) {
 		t.Fatalf("create must publish through /publish and /status: %v", f.calls)
+	}
+	if attrs(t, st)["version"] != float64(1) {
+		t.Fatalf("the computed version is read after the publish: %v", attrs(t, st)["version"])
 	}
 
 	// The API holds camelCase; the state keeps the file's snake_case text, so nothing drifts.
@@ -148,5 +151,16 @@ func TestJourneyCamelKeyedExitOn(t *testing.T) {
 		`"exitOn":["a",{"event":"purchase","keyPath":"listing_id"},{"event":"u","anyKey":true}],"exitWhenNotMember":true}`)
 	if !reflect.DeepEqual(any(got), want) {
 		t.Fatalf("got %v want %v", got, want)
+	}
+}
+
+func TestJourneyCamelGoal(t *testing.T) {
+	got := journeyCamel(parse(t, `{"goal":{"event":"purchase","window_secs":3600,"value_attr":"total","where":{"plan_type":"pro"}},"exit_on_goal":true}`)).(map[string]any)
+	g := got["goal"].(map[string]any)
+	if g["windowSecs"] != float64(3600) || g["valueAttr"] != "total" || got["exitOnGoal"] != true {
+		t.Fatalf("goal: %v", got)
+	}
+	if g["where"].(map[string]any)["plan_type"] != "pro" {
+		t.Fatalf("where is data and keeps its keys: %v", g["where"])
 	}
 }
