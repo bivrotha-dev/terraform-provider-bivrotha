@@ -33,6 +33,7 @@ func newEventPolicyResource() resource.Resource {
 			{tf: "aspects_mode", api: "aspectsMode", def: "auto", desc: "How the fields of this property's events are read as aspects (PF-38): auto (full aspect keys, retired names and objects named after an aspect domain), explicit (only full keys and schema fields annotated x-aspect) or off (nothing, identify traits included). An event's own aspects setting in schema_settings wins."},
 			{tf: "refunded_purchases", api: "refundedPurchases", def: "count", desc: "What a fully refunded or cancelled purchase counts for (EV-107): count (it stays a conversion) or exclude (experiments, funnels, attribution, lookalike seeds and outcomes, prediction labels and recommendation signals leave it out). Revenue and lifetime value are net of refunds either way."},
 			{tf: "revenue_refunds_by", api: "revenueRefundsBy", def: "purchase", desc: "The period the revenue report puts a refund in (EV-106): purchase (that of its purchase) or refund (that of the refund's own date)."},
+			{tf: "return_effects", api: "returnEffects", kind: kJSON, desc: "What a returned purchase undoes, by reason (MK-50), as JSON (use jsonencode): {did_not_fit|not_as_described|damaged|wrong_item|not_authentic|changed_mind|late|other: {purchased remove|keep, interest 0..1, size keep|remove|negative, boughtTogether remove|keep}}. Unset or {} uses the built-in table: the item can be recommended again, the pairs are taken back, did_not_fit counts the size against the person and changed_mind keeps half the interest."},
 			{tf: "lanes", api: "lanes", kind: kJSON, desc: "Lawful-basis lanes (MK-66), at most 50, one per source; use jsonencode: a list of {source, basis (contract or legitimate_interest), purposes (analytics, measurement or security only), events (1 to 50 exact names), subjects (external or any), scope (property or group), retentionDays (1 to 395, default 180), fields}. Events of that server source with a listed name are kept for those purposes without a consent receipt, on the basis you declare as controller; never for personalization, recommendations, advertising or sharing. Changing it needs the consent permission and is audited. Unset removes every lane."},
 			{tf: "security_lane", api: "securityLane", kind: kBool, def: false, desc: "Security lane (MK-99): every event of the property also carries the security purpose, so a visitor with no consent answer is kept for fraud and abuse checks; values that aspects marked security hold are readable with purpose=security only. Changing it needs the consent permission."},
 			{tf: "never_sample", api: "neverSample", kind: kStrings, desc: "Event names no sampling rule applies to (EV-67), up to 200. Unset: identify, traits, group and every event with a revenue field. An empty list exempts nothing. A rule that samples a listed event is refused (never_sample_conflict)."},
@@ -54,7 +55,7 @@ func newEventPolicyResource() resource.Resource {
 				"sensitiveItems": r["sensitiveItems"], "sensitiveAllow": r["sensitiveAllow"],
 				"piiKinds": r["piiKinds"], "piiRules": r["piiRules"], "piiAllow": r["piiAllow"],
 				"urlStripParams": r["urlStripParams"], "piiSubjectIds": r["piiSubjectIds"], "neverSample": r["neverSample"], "aspectsMode": r["aspectsMode"],
-				"refundedPurchases": r["refundedPurchases"], "revenueRefundsBy": r["revenueRefundsBy"],
+				"refundedPurchases": r["refundedPurchases"], "revenueRefundsBy": r["revenueRefundsBy"], "returnEffects": r["returnEffects"],
 				"lanes": r["lanes"], "securityLane": r["securityLane"],
 			}, nil
 		},
@@ -68,7 +69,7 @@ func newEventPolicyResource() resource.Resource {
 				"securityLane": v["securityLane"],
 			}
 			// left out, these take the API defaults (no kinds, rules or allow list; the default parameter list)
-			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams", "sensitiveAllow", "lanes"} {
+			for _, k := range []string{"rules", "piiKinds", "piiRules", "piiAllow", "urlStripParams", "sensitiveAllow", "lanes", "returnEffects"} {
 				if v[k] != nil {
 					body[k] = v[k]
 				}
