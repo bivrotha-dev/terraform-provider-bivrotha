@@ -71,6 +71,19 @@ func pick(v types.String, envs ...string) string {
 	return ""
 }
 
+// lockFrom is the `lock` option (OP-29): the configured value, else BIVROTHA_LOCK, else true. With it on,
+// each resource Create and Update registers the resource in /config/state as locked with the digest of
+// what it sent, and Delete releases it, so a dashboard edit answers 409 managed_by_code.
+func lockFrom(v types.Bool, env string) bool {
+	if !v.IsNull() && !v.IsUnknown() {
+		return v.ValueBool()
+	}
+	if b, err := strconv.ParseBool(env); err == nil {
+		return b
+	}
+	return true
+}
+
 func (p *bivrothaProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	var m providerModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &m)...)
@@ -87,12 +100,7 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 		ApprovalID: pick(m.Approve, "BIVROTHA_CONFIG_APPROVAL"),
 		Source:     pick(m.Source, "BIVROTHA_SOURCE"),
 	}
-	c.Lock = true
-	if !m.Lock.IsNull() && !m.Lock.IsUnknown() {
-		c.Lock = m.Lock.ValueBool()
-	} else if b, err := strconv.ParseBool(os.Getenv("BIVROTHA_LOCK")); err == nil {
-		c.Lock = b
-	}
+	c.Lock = lockFrom(m.Lock, os.Getenv("BIVROTHA_LOCK"))
 	if c.Source == "" {
 		c.Source = defaultSource
 	}
