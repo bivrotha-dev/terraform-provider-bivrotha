@@ -56,6 +56,7 @@ Their exact names and limits are in the API reference of `POST /journeys`.
 ### Read-Only
 
 - `id` (String) Resource id.
+- `version` (Number) The journey's current version number, read after each publish.
 
 ## Import
 

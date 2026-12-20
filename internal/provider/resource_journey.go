@@ -42,6 +42,7 @@ func newJourneyResource() resource.Resource {
 			{tf: "status", api: "status", desc: "draft, live or paused."},
 			{tf: "definition", api: "definition", kind: kJSON, desc: "Journey definition (use jsonencode)."},
 			{tf: "running", api: "running", writeOnly: true, desc: "Only when `definition` changes: what happens to the people on older versions, `stay` (default), `move`, `restart` or `exit`. Used for that change only."},
+			{tf: "version", api: "version", kind: kNumber, computed: true, desc: "The journey's current version number, read after each publish."},
 			{tf: "enrol_existing", api: "enrolExisting", kind: kBool, writeOnly: true, desc: "Only when `status` changes to `live`: an audience entry that enrols on `enter` also enrols the members already in. Used for that change only."},
 			{tf: "on_resume", api: "onResume", writeOnly: true, desc: "Only when a paused journey goes `live`: `continue` (default), `skip_missed` or `shift`. Used for that change only."},
 		},
@@ -63,7 +64,15 @@ func newJourneyResource() resource.Resource {
 				}
 				id, prior = sv(r, "id"), vals{}
 			}
-			return vals{"id": id}, publish(ctx, c, id, v, prior)
+			if err := publish(ctx, c, id, v, prior); err != nil {
+				return nil, err
+			}
+			// the publish answers no version, so the computed `version` is read back from the journey
+			row, err := c.findIn(ctx, "journeys", url.Values{"case": {"camel"}}, "id", id)
+			if err != nil || row == nil {
+				return vals{"id": id}, err
+			}
+			return vals{"id": id, "version": row["version"]}, nil
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
 			return c.Do(ctx, http.MethodPost, "journeys/"+sv(v, "$id")+"/status", nil, vals{"orgId": c.Org, "status": "paused"}, nil)
