@@ -32,7 +32,14 @@ func newCatalogResource() resource.Resource {
 			out["derivedFrom"] = nil
 			out["groupBy"] = nil
 		}
-		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, out, nil)
+		if err := c.Do(ctx, http.MethodPut, "catalogs", nil, out, nil); err != nil {
+			return nil, err
+		}
+		// RC-63: the stated map is the whole manual map; left out keeps the stored one
+		if m, ok := v["complements"]; ok {
+			return nil, c.Do(ctx, http.MethodPut, "catalogs/complements", nil, vals{"catalog": v["name"], "map": m, "mode": "replace"}, nil)
+		}
+		return nil, nil
 	}
 	return &docResource{
 		typ:  "catalog",
@@ -49,6 +56,7 @@ func newCatalogResource() resource.Resource {
 			{tf: "group_fallback", api: "groupFallback", kind: kJSON, desc: "The key an item without a productKey takes in this catalog (MK-39), as JSON (use jsonencode): {fields, priceBands}. fields are 1-6 of brand, category, owner, attributes.<key>; priceBands are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items."},
 			{tf: "derived_from", api: "derivedFrom", desc: "RC-113: the name of a catalog this one is derived from: its items are one per group of the source's items (set group_by too), rebuilt by the catalog job within 15 minutes of a change, and the recommend strategies work on them (sellers to follow, brands to explore). The source must exist and not be derived itself. Changing it empties the catalog and rebuilds it; removing it makes the catalog ordinary again and keeps its items. A derived catalog refuses feeds, imports and replace (409 derived_catalog)."},
 			{tf: "group_by", api: "groupBy", desc: "RC-113: the field of the source's items whose value is a group, one derived item each: owner, brand, category or attributes.<key>. Set together with derived_from."},
+			{tf: "complements", api: "complements", kind: kMapStrings, desc: "RC-63: the categories that complete a look, as the manual map of PUT /catalogs/complements: a category path prefix to the 1-20 category path prefixes that go with it, best first (up to 500 keys; strings up to 512 characters). Matched without regard to case on whole ` > ` segments; the longest key wins. The recommend strategy `complements` ranks the items of those categories for an anchor item. Replaces the whole manual map of the catalog; leave it out to keep the stored one. Pairs learned from purchases are not part of it."},
 			{tf: "replace_max_delete_share", api: "replaceMaxDeleteShare", kind: kNumber, def: float64(0.5), desc: "The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much (RC-38)."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
@@ -83,6 +91,18 @@ func newCatalogResource() resource.Resource {
 			// the live setting also carries status, auc and examples: they are results, not configuration
 			if m, ok := row["sellScore"].(map[string]any); ok && err == nil {
 				row["sellScore"] = map[string]any{"enabled": m["enabled"], "horizonDays": m["horizonDays"]}
+			}
+			// RC-63: the manual map is read from its own route (the learned pairs are not config)
+			if err == nil && row != nil {
+				var got struct {
+					Map map[string]any `json:"map"`
+				}
+				if _, ok := v["complements"]; ok {
+					if e := c.Do(ctx, http.MethodGet, "catalogs/complements", q("catalog", sv(v, "name")), nil, &got); e != nil {
+						return nil, e
+					}
+					row["complements"] = got.Map
+				}
 			}
 			return row, err
 		},
