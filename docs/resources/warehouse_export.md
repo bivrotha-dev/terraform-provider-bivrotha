@@ -2,12 +2,12 @@
 page_title: "bivrotha_warehouse_export Resource - bivrotha"
 subcategory: ""
 description: |-
-  A scheduled warehouse export (PRO-13, WH-2). Only `active` changes in place; any design change replaces it.
+  A scheduled warehouse export (PRO-13, WH-2). Only `active` and `contract_version` change in place; any design change replaces it.
 ---
 
 # bivrotha_warehouse_export (Resource)
 
-A scheduled warehouse export (PRO-13, WH-2). Only `active` changes in place; any design change replaces it.
+A scheduled warehouse export (PRO-13, WH-2). Only `active` and `contract_version` change in place; any design change replaces it.
 
 API: GET/POST `/api/v1/warehouse/exports`, PATCH/DELETE `/api/v1/warehouse/exports/{id}`.
 
@@ -34,6 +34,10 @@ resource "bivrotha_warehouse_export" "events" {
 - `purpose` (String, Optional, forces replacement)
 - `interval_seconds` (Number, Optional, forces replacement)
 - `active` (Bool, Optional) Default true.
+- `include` (List of String, Optional, forces replacement) profiles only: the sections each row holds (traits, aspects, preferences, interests, segments, predictions, computed, state, identities, consent, activity, affinities). Left out: traits, preferences, identities, consent, activity. Values from the network are never written.
+- `include_derived` (Bool, Optional, forces replacement) profiles only: also write values the platform worked out (class C). Default false.
+- `contract_version` (Number, Optional) The column contract the files follow (`GET /api/v1/warehouse/exports/contracts`). Left out, a new export takes the dataset's current version. Changing it moves the export to that version from its next run.
+- `csv_formula_guard` (Bool, Optional, forces replacement) CSV, contract version 2 and later: prefix a text cell that starts with `=` `+` `-` `@` tab or CR with an apostrophe. Default true; turn off for a load into a warehouse.
 
 ### Read-Only
 
