@@ -56,6 +56,8 @@ resource "bivrotha_prediction" "next" {
 - `classes` (List of String, Optional) kind `next_event`: 2 to 20 events; the model says which comes first.
 - `uplift` (String, Optional) kind `uplift`: JSON `{journey_id, goal_event}` of a journey with `holdout_pct`.
 - `label` (String, Optional) What the model predicts as JSON (use `jsonencode`): `{any_of = [{event, where = [{path, op, value}]}], absent}`. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with `absent`.
+- `anchor_event` (String, Optional) Score each person from their own first occurrence of this event (or the milestone of this key) instead of from the same moment for everyone; needs `anchor_observe_hours`. A yes-or-no person model only.
+- `anchor_observe_hours` (Number, Optional) With `anchor_event`: the hours after the anchor the features are read from (1 to 720). A person is scored once this window has closed, while the horizon is still open.
 - `population_audience_id` (String, Optional) Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events.
 
 ### Read-Only
