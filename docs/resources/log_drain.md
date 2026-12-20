@@ -2,12 +2,12 @@
 page_title: "bivrotha_log_drain Resource - bivrotha"
 subcategory: ""
 description: |-
-  A log drain: ships the requests, deliveries, alerts or audit stream to an HTTPS intake (NDJSON batches signed with X-Bivrotha-Signature) or an S3-compatible bucket (gzip NDJSON objects). Secrets are sealed server-side and never read back. A drain that fails 50 batches in a row is switched off and raises the alert drain_disabled; setting enabled to true again switches it back on.
+  A log drain: ships the requests, deliveries, alerts or audit stream to an HTTPS intake (NDJSON batches signed with X-Bivrotha-Signature) or an S3-compatible bucket (gzip NDJSON objects). Secrets are sealed server-side and never read back. A drain that fails 50 batches in a row is switched off and raises the alert drain_disabled; setting enabled to true again switches it back on. With stream = "audit" the drain is the continuous audit stream: every audit entry in order, at least once, with the hash chain proof (an audit stream is retried for 24 hours before it is switched off; creating one needs audit.read and org.manage). Replay it from a seq with POST /log-drains/{id}/replay.
 ---
 
 # bivrotha_log_drain (Resource)
 
-A log drain: ships the requests, deliveries, alerts or audit stream to an HTTPS intake (NDJSON batches signed with X-Bivrotha-Signature) or an S3-compatible bucket (gzip NDJSON objects). Secrets are sealed server-side and never read back. A drain that fails 50 batches in a row is switched off and raises the alert drain_disabled; setting enabled to true again switches it back on.
+A log drain: ships the requests, deliveries, alerts or audit stream to an HTTPS intake (NDJSON batches signed with X-Bivrotha-Signature) or an S3-compatible bucket (gzip NDJSON objects). Secrets are sealed server-side and never read back. A drain that fails 50 batches in a row is switched off and raises the alert drain_disabled; setting enabled to true again switches it back on. With stream = "audit" the drain is the continuous audit stream: every audit entry in order, at least once, with the hash chain proof (an audit stream is retried for 24 hours before it is switched off; creating one needs audit.read and org.manage). Replay it from a seq with POST /log-drains/{id}/replay.
 
 API: GET/POST `/api/v1/log-drains`, PATCH/DELETE `/api/v1/log-drains/{id}`.
 
@@ -26,6 +26,16 @@ resource "bivrotha_log_drain" "requests" {
 output "request_log_signing_secret" {
   value     = bivrotha_log_drain.requests.signing_secret
   sensitive = true
+}
+
+# The continuous audit stream: every audit entry in seq order, at least once, as NDJSON with a
+# chain_proof line. De-duplicate on the x-bivrotha-stream-seq header.
+resource "bivrotha_log_drain" "audit" {
+  name   = "siem"
+  kind   = "https"
+  stream = "audit"
+  config = jsonencode({ url = "https://siem.example.com/bivrotha-audit" })
+  secrets = jsonencode({ token = var.siem_token })
 }
 ```
 
