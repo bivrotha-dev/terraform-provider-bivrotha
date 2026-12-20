@@ -32,6 +32,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "attribution", api: "attribution", kind: kJSON, def: "{\"clickWindowDays\":7,\"viewWindowDays\":1}", desc: "How long after a click or a view a purchase still counts for the slot, as JSON (use jsonencode): clickWindowDays 1-30 (default 7), viewWindowDays 0-30 (default 1; 0 turns view-through off)."},
 			{tf: "goals", api: "goals", kind: kJSON, def: "[]", desc: "Events that count as a conversion of the slot besides a purchase, as JSON (use jsonencode), at most 10: [{event = \"item_saved\", match = \"item\"}, {event = \"seller_followed\", match = \"owner\"}]. Write match out: the API answers it with its default item."},
 			{tf: "primary_goal", api: "primaryGoal", def: "click", desc: "The goal the report's lift is computed on: click, purchase or the event of one of the goals."},
+			{tf: "links", api: "links", kind: kJSON, desc: "Default of a recommend request's links as JSON (use jsonencode): true, or {onUnavailable = \"similar\" or \"original\", fallbackUrl = \"https://...\", ttlDays = 1-90, image = true}. Every item then gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold; server callers only. Unset: none. A request's own links win."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
