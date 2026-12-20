@@ -25,4 +25,4 @@ data "bivrotha_property" "web" {
 
 ### Read-Only
 
-- `org_id`, `niche_node`, `sharing_mode`, `environment`, `public_key`, `created_at`, `dashboard_url` (String); `domains`, `trusted_proxies` (List of String); `test_mode` (Boolean)
+- `org_id`, `niche_node`, `secondary_niche_node`, `sharing_mode`, `environment`, `public_key`, `created_at`, `dashboard_url` (String); `domains`, `trusted_proxies` (List of String); `test_mode` (Boolean)
