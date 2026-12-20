@@ -7,6 +7,7 @@
   "catalogCategoryMap": "NAME",
   "catalogFeeds": "CAT:URL",
   "catalogSynonyms": "NAME",
+  "catalog_triggers": "default",
   "computedTraits": "NAME",
   "connectorInbound": "CONN/SRC",
   "connectors": "CONN/SRC",
