@@ -19,9 +19,10 @@ func newConnectorInboundResource() resource.Resource {
 		fields: []field{
 			{tf: "connector", api: "connector", required: true, replace: true, desc: "A signed-envelope integration id from the catalog, or envelope for an organization's own catalog entry."},
 			{tf: "source_key", api: "sourceKey", required: true, replace: true, desc: "The source's key (registered with bivrotha_connector_source)."},
-			{tf: "inbound", api: "inbound", kind: kJSON, desc: "Rules as JSON (use jsonencode): `<object>.<verb>` to {event, identify?, traits?, interests?}, at most 200. A rule that is not listed is removed from the source."},
+			{tf: "inbound", api: "inbound", kind: kJSON, desc: "Rules as JSON (use jsonencode): `<object>.<verb>` to {event, identify?, traits?, interests?, preferences?}, at most 200. A rule that is not listed is removed from the source."},
 			{tf: "unmapped", api: "unmapped", def: "drop", desc: "drop counts and ignores a type no rule takes; keep stores it as the event `<object>_<verb>` with attributes.source_type and attributes.unmapped."},
 			{tf: "trust_person_id", api: "trustPersonId", kind: kBool, desc: "true: person.id is the shared person key and the account id; false: it is scoped to this source. Left unset, the source keeps its setting."},
+			{tf: "reads", api: "reads", kind: kStrings, desc: "Support chat integrations only: [\"panel\"] lets the source read a person's panel with its own secret (GET /v1/connectors/{entry}/panel); an empty list turns the read off. Left unset, the source keeps its setting."},
 		},
 		id:     func(v vals) string { return sv(v, "connector") + "/" + sv(v, "sourceKey") },
 		fromID: func(id string) vals { p := splitID(id, 2); return vals{"connector": p[0], "sourceKey": p[1]} },
@@ -39,7 +40,7 @@ func newConnectorInboundResource() resource.Resource {
 		},
 		write: func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
 			body := vals{"orgId": c.Org, "unmapped": "drop"}
-			for _, k := range []string{"inbound", "unmapped", "trustPersonId"} {
+			for _, k := range []string{"inbound", "unmapped", "trustPersonId", "reads"} {
 				if x, ok := v[k]; ok {
 					body[k] = x
 				}
