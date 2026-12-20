@@ -54,6 +54,7 @@ func generatedResources() []func() resource.Resource {
 		newLogDrainResource,
 		newLookalikeConfigResource,
 		newLookalikeSeedResource,
+		newLookalikeURLMapResource,
 		newMappingResource,
 		newMappingValuesResource,
 		newMemberPolicyResource,
