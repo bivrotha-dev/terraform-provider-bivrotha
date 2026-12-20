@@ -15,6 +15,7 @@ func generatedResources() []func() resource.Resource {
 		newAlertRuleResource,
 		newAnalyticsMonitorResource,
 		newApiKeyResource,
+		newAspectDomainOverrideResource,
 		newAspectMappingResource,
 		newAspectOverrideResource,
 		newAudienceDestinationResource,
