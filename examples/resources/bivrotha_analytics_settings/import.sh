@@ -1,0 +1,1 @@
+terraform import bivrotha_analytics_settings.this analytics_settings
