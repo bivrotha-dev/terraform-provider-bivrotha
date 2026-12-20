@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"strconv"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -26,6 +27,8 @@ type providerModel struct {
 	Confirm  types.String `tfsdk:"confirm_environment"`
 	Approve  types.String `tfsdk:"approval_id"`
 	Approval types.String `tfsdk:"config_approval"` // alias of approval_id
+	Lock     types.Bool   `tfsdk:"lock"`
+	Source   types.String `tfsdk:"source"`
 }
 
 func New(version string) func() provider.Provider {
@@ -48,6 +51,8 @@ func (p *bivrothaProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow flag writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
 			"approval_id":         schema.StringAttribute{Optional: true, Description: "Id of an approved config approval (`bivrotha approval request`), sent as x-config-approval so writes to sensitive kinds pass an approval policy. Env: BIVROTHA_CONFIG_APPROVAL."},
 			"config_approval":     schema.StringAttribute{Optional: true, Description: "Alias of approval_id, used when approval_id is unset."},
+			"lock":                schema.BoolAttribute{Optional: true, Description: "Whether the resources this provider manages are locked against edits in the dashboard (409 managed_by_code). Default true. Env: BIVROTHA_LOCK."},
+			"source":              schema.StringAttribute{Optional: true, Description: "Label recorded for the resources in /config/state and shown as \"managed by\"; the part before ':' names the tool (terraform or pulumi). Default terraform. Env: BIVROTHA_SOURCE."},
 		},
 	}
 }
@@ -80,6 +85,16 @@ func (p *bivrothaProvider) Configure(ctx context.Context, req provider.Configure
 
 		ConfirmEnv: pick(m.Confirm, "BIVROTHA_CONFIRM_ENV"),
 		ApprovalID: pick(m.Approve, "BIVROTHA_CONFIG_APPROVAL"),
+		Source:     pick(m.Source, "BIVROTHA_SOURCE"),
+	}
+	c.Lock = true
+	if !m.Lock.IsNull() && !m.Lock.IsUnknown() {
+		c.Lock = m.Lock.ValueBool()
+	} else if b, err := strconv.ParseBool(os.Getenv("BIVROTHA_LOCK")); err == nil {
+		c.Lock = b
+	}
+	if c.Source == "" {
+		c.Source = defaultSource
 	}
 	if c.ApprovalID == "" {
 		c.ApprovalID = m.Approval.ValueString()

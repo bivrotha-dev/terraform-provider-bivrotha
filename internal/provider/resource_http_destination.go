@@ -205,6 +205,9 @@ func (r *httpDestinationResource) Create(ctx context.Context, req resource.Creat
 	}
 	m.Enabled = want
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "destinations", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *httpDestinationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -251,6 +254,9 @@ func (r *httpDestinationResource) Update(ctx context.Context, req resource.Updat
 	}
 	m.ID = st.ID
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "destinations", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *httpDestinationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -258,6 +264,9 @@ func (r *httpDestinationResource) Delete(ctx context.Context, req resource.Delet
 	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
 	if err := r.c.Do(ctx, http.MethodDelete, "destinations/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete destination failed", err.Error())
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "destinations", m.Name.ValueString())
 	}
 }
 

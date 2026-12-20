@@ -30,6 +30,8 @@ type fakeAPI struct {
 	calls []string
 	// lastBody is the JSON body of the latest request.
 	lastBody map[string]any
+	// state holds the bodies of PUT config/state (DX-71), which are not part of calls.
+	state []map[string]any
 }
 
 func newFake(t *testing.T) (*fakeAPI, *Client) {
@@ -50,6 +52,13 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	kind, id := parts[0], ""
 	if len(parts) > 1 {
 		id = parts[1]
+	}
+	if kind == "config" && id == "state" {
+		var b map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		f.state = append(f.state, b)
+		_, _ = w.Write([]byte(`{}`))
+		return
 	}
 	f.calls = append(f.calls, r.Method+" "+strings.Join(parts, "/"))
 	var body map[string]any

@@ -114,6 +114,9 @@ func (r *transformationResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "transformations", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *transformationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -146,6 +149,9 @@ func (r *transformationResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "transformations", m.Name.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *transformationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -153,6 +159,9 @@ func (r *transformationResource) Delete(ctx context.Context, req resource.Delete
 	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
 	if err := r.c.Do(ctx, http.MethodDelete, "transformations/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete transformation failed", err.Error())
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "transformations", m.Name.ValueString())
 	}
 }
 

@@ -18,14 +18,6 @@ const snakeJourney = `{"entry":{"type":"segment","segment_id":"vip"},"start":"w"
 	`"x":{"type":"branch","cond":{"type":"feature","key":"plan","equals":{"min_value":1}},"if_true":"y","if_false":"y"},` +
 	`"y":{"type":"exit"}}}`
 
-func parse(t *testing.T, s string) any {
-	var v any
-	if err := json.Unmarshal([]byte(s), &v); err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
 func TestJourneyCamel(t *testing.T) {
 	got := journeyCamel(parse(t, snakeJourney)).(map[string]any)
 	if got["reentrySecs"] != float64(60) || got["reentry_secs"] != nil {
@@ -86,7 +78,8 @@ func TestJourneyResourceSpelling(t *testing.T) {
 	d := docCRUD(t, &Client{BaseURL: srv.URL, Token: "tok", Org: org}, newJourneyResource())
 
 	st := docCreate(t, d, map[string]any{"name": "vip", "status": "live", "definition": snakeJourney})
-	want := []string{"POST journeys?case=", "POST journeys/j1/publish?case=", "POST journeys/j1/status?case="}
+	want := []string{"POST journeys?case=", "POST journeys/j1/publish?case=", "POST journeys/j1/status?case=",
+		"PUT config/state?case="} // DX-71: the journey is then registered as managed
 	if !reflect.DeepEqual(f.calls, want) {
 		t.Fatalf("create must publish through /publish and /status: %v", f.calls)
 	}
@@ -113,7 +106,7 @@ func TestJourneyResourceSpelling(t *testing.T) {
 	f.calls = nil
 	resp := resource.DeleteResponse{State: st}
 	d.Delete(context.Background(), resource.DeleteRequest{State: st}, &resp)
-	if len(f.calls) != 1 || f.calls[0] != "POST journeys/j1/status?case=" {
+	if len(f.calls) != 2 || f.calls[0] != "POST journeys/j1/status?case=" || f.calls[1] != "PUT config/state?case=" {
 		t.Fatalf("destroy: %v", f.calls)
 	}
 }
