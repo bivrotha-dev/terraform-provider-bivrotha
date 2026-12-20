@@ -388,6 +388,26 @@ func TestDestinationRetryLimits(t *testing.T) {
 	}
 }
 
+// The destination's request rate (AJ-53, ratePerSec on the wire) is the delivery_max_per_second
+// attribute: sent on create and read back; the API leaves an unlimited rate out.
+func TestDestinationRatePerSec(t *testing.T) {
+	f, c := newFake(t)
+	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
+	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg,
+		Enabled: types.BoolValue(true), DeliveryMaxPerSec: types.Float64Value(25)})
+	m := get[destinationModel](t, st)
+	row := f.data["destinations"][m.ID.ValueString()]
+	if d, _ := row["delivery"].(map[string]any); d["maxPerSecond"] != float64(25) {
+		t.Fatalf("not sent on create: %v", row)
+	}
+	delete(row["delivery"].(map[string]any), "maxPerSecond") // unlimited
+	st, _ = h.read(st)
+	if got := get[destinationModel](t, st); got.DeliveryMaxPerSec.ValueFloat64() != 0 {
+		t.Fatalf("read drift: %+v", got)
+	}
+}
+
 func TestAudience(t *testing.T) {
 	_, c := newFake(t)
 	h := newCRUD(t, c, newAudienceResource().(resource.ResourceWithImportState))
