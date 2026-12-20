@@ -96,6 +96,7 @@ func generatedResources() []func() resource.Resource {
 		newSchemaSettingsResource,
 		newScimGroupMappingsResource,
 		newSdkConfigResource,
+		newSenderDomainResource,
 		newServiceAccountFederationResource,
 		newServiceAccountResource,
 		newServiceAccountTokenResource,
