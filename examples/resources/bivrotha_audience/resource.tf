@@ -15,3 +15,15 @@ resource "bivrotha_audience" "abandoned_cart" {
   usage      = "first_party"
   k_min      = 1
 }
+
+# One audience per group (a store, a team): the rules marked group = "$group" count that group's
+# events, and each person is a member per group. `parameter` is fixed at creation: changing it
+# replaces the audience. Writing "parameter": "group" inside the definition JSON means the same.
+resource "bivrotha_audience" "store_savers" {
+  name       = "store-savers"
+  parameter  = "group"
+  definition = jsonencode({ version = 2, root = { op = "leaf", predicate = { type = "event", name = "item_saved", group = "$group", where = [], op = "gte", count = 1, window_days = 30 } } })
+  purpose    = "analytics"
+  usage      = "first_party"
+  k_min      = 5
+}

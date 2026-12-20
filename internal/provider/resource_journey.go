@@ -16,7 +16,15 @@ func newJourneyResource() resource.Resource {
 			}
 		}
 		if st := v["status"]; st != nil && st != prior["status"] {
-			return c.Do(ctx, http.MethodPost, "journeys/"+id+"/status", nil, vals{"orgId": c.Org, "status": st}, nil)
+			// AJ-37: how to go live is a request, sent with the change of status and never read back
+			body := vals{"orgId": c.Org, "status": st}
+			if v["enrol_existing"] == true {
+				body["enrolExisting"] = true
+			}
+			if r, ok := v["on_resume"].(string); ok && r != "" {
+				body["onResume"] = r
+			}
+			return c.Do(ctx, http.MethodPost, "journeys/"+id+"/status", nil, body, nil)
 		}
 		return nil
 	}
@@ -28,6 +36,8 @@ func newJourneyResource() resource.Resource {
 			{tf: "name", api: "name", required: true, replace: true, desc: "Journey name."},
 			{tf: "status", api: "status", desc: "draft, live or paused."},
 			{tf: "definition", api: "definition", kind: kJSON, desc: "Journey definition (use jsonencode)."},
+			{tf: "enrol_existing", api: "enrolExisting", kind: kBool, writeOnly: true, desc: "Only when `status` changes to `live`: an audience entry that enrols on `enter` also enrols the members already in. Used for that change only."},
+			{tf: "on_resume", api: "onResume", writeOnly: true, desc: "Only when a paused journey goes `live`: `continue` (default), `skip_missed` or `shift`. Used for that change only."},
 		},
 		read: func(ctx context.Context, c *Client, v vals) (vals, error) {
 			row, err := c.findIn(ctx, "journeys", url.Values{"case": {"camel"}}, "id", sv(v, "$id"))

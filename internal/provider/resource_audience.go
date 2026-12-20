@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"reflect"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -11,11 +12,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// POST/GET /audiences, PUT/DELETE /audiences/{id}.
+// POST/GET /audiences, PUT/DELETE /audiences/{id}. Destroy sends force=1 only with force_destroy (AJ-21).
 type audienceResource struct{ base }
 
 type audienceModel struct {
@@ -28,6 +31,10 @@ type audienceModel struct {
 	// EnterAfterSecs and ExitGraceSecs (AJ-16): the dwell time and the exit grace.
 	EnterAfterSecs types.Int64 `tfsdk:"enter_after_secs"`
 	ExitGraceSecs  types.Int64 `tfsdk:"exit_grace_secs"`
+	// Description (AJ-21): up to 500 characters of text saved with the audience.
+	Description types.String `tfsdk:"description"`
+	// ForceDestroy (AJ-21): delete although a live journey, flag, export or audience still uses it.
+	ForceDestroy types.Bool `tfsdk:"force_destroy"`
 	// Emit (AJ-17) says how a change is applied; the API does not store it, so state keeps what was configured.
 	Emit types.String `tfsdk:"emit"`
 	// DashboardURL (OP-33): where the audience is in the dashboard.
@@ -35,6 +42,8 @@ type audienceModel struct {
 	Unit           types.String `tfsdk:"unit"`
 	GroupKind      types.String `tfsdk:"group_kind"`
 	ActivationRole types.String `tfsdk:"activation_role"`
+	// Parameter (MK-9): `group` evaluates the definition once per group.
+	Parameter types.String `tfsdk:"parameter"`
 }
 
 func newAudienceResource() resource.Resource { return &audienceResource{} }
@@ -49,18 +58,22 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "An audience (segment) definition.",
 		Attributes: map[string]schema.Attribute{
-			"id":               computedStr("Audience id."),
-			"dashboard_url":    dashboardURLAttr(),
-			"name":             schema.StringAttribute{Required: true, Description: "Unique name."},
-			"definition":       schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
-			"purpose":          schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
-			"usage":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
-			"k_min":            schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
-			"unit":             schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
-			"group_kind":       schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
-			"activation_role":  schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
+			"id":              computedStr("Audience id."),
+			"dashboard_url":   dashboardURLAttr(),
+			"name":            schema.StringAttribute{Required: true, Description: "Unique name."},
+			"definition":      schema.StringAttribute{Required: true, Description: "Audience definition v2 as JSON (use jsonencode); JSON Schema at GET /api/v1/audiences/schema."},
+			"purpose":         schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("analytics"), Description: "Processing purpose."},
+			"usage":           schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("export"), Description: "first_party, export, advertising or network; only first_party allows k_min below 50."},
+			"k_min":           schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(50), Description: "Minimum audience size (k-anonymity)."},
+			"unit":            schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("person"), Description: "What is evaluated: person (default) or group (the groups of group_kind, from their own profile)."},
+			"group_kind":      schema.StringAttribute{Optional: true, Description: "Kind of group; required when unit is group."},
+			"activation_role": schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
+			"parameter": schema.StringAttribute{Optional: true, Description: "group: evaluate the one definition once per group (a store, a team), so each person is a member per group; the definition marks the event and sequence rules that read the group with \"group\": \"$group\". Fixed when the audience is created: changing it replaces the audience. Same as \"parameter\" inside the definition JSON; set one of the two.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
 			"enter_after_secs": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must match before entering (0 = at once, at most 604800). A person who stops matching sooner never enters and no audience_entered is sent."},
 			"exit_grace_secs":  schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must stop matching before leaving (0 = at once, at most 604800). A person who matches again sooner never leaves and no audience_exited is sent."},
+			"description":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Description: "What the audience is for, up to 500 characters."},
+			"force_destroy":    schema.BoolAttribute{Optional: true, Description: "Delete the audience on destroy although a live journey, an enabled flag, an export or another audience still uses it (the API answers 409 audience_in_use otherwise). Only the destroy reads it."},
 			"emit":             schema.StringAttribute{Optional: true, Description: "all (default) or none. With none, a change to the definition is applied to everyone already in or out of the audience without audience_entered / audience_exited, destination messages or journeys. Not stored by the API."},
 		},
 	}
@@ -69,10 +82,30 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 func (m *audienceModel) fill(row map[string]any) {
 	m.ID, m.Name, m.Purpose = str(row, "id"), str(row, "name"), str(row, "purpose")
 	m.DashboardURL = dashboardURL(m.DashboardURL, row)
+	if d, ok := row["description"].(string); ok {
+		m.Description = types.StringValue(d)
+	}
 	if _, ok := row["usage"].(string); ok {
 		m.Usage = str(row, "usage")
 	}
-	m.Definition = audienceDefinition(m.Definition, row["definition"])
+	live := row["definition"]
+	// MK-9: the API always returns the parameter inside the definition; when it was configured as the
+	// attribute (the definition JSON does not hold it) it is read back into the attribute.
+	if d, ok := live.(map[string]any); ok {
+		p, has := d["parameter"].(string)
+		if _, inDef := configuredDefinition(m.Definition)["parameter"]; has && !inDef {
+			rest := make(map[string]any, len(d))
+			for k, v := range d {
+				if k != "parameter" {
+					rest[k] = v
+				}
+			}
+			live, m.Parameter = rest, types.StringValue(p)
+		} else if !has {
+			m.Parameter = types.StringNull()
+		}
+	}
+	m.Definition = audienceDefinition(m.Definition, live)
 	if k, ok := row["kMin"].(float64); ok {
 		m.KMin = types.Int64Value(int64(k))
 	}
@@ -106,6 +139,9 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	if u := m.Unit.ValueString(); u != "" {
 		body["unit"] = u
 	}
+	if p := m.Parameter.ValueString(); p != "" {
+		body["parameter"] = p
+	}
 	if k := m.GroupKind.ValueString(); k != "" {
 		body["groupKind"] = k
 	}
@@ -120,6 +156,9 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	}
 	if e := m.Emit.ValueString(); e != "" {
 		body["emit"] = e
+	}
+	if !m.Description.IsNull() && !m.Description.IsUnknown() {
+		body["description"] = m.Description.ValueString()
 	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err
@@ -211,13 +250,26 @@ func (r *audienceResource) Update(ctx context.Context, req resource.UpdateReques
 func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var m audienceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
-	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
+	q := url.Values{}
+	if m.ForceDestroy.ValueBool() {
+		q.Set("force", "1")
+	}
+	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), q, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete audience failed", err.Error())
 	}
 }
 
 func (r *audienceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// configuredDefinition is the configured definition JSON as an object (empty when unset or invalid).
+func configuredDefinition(s types.String) map[string]any {
+	m, err := parseJSONObject(s)
+	if err != nil {
+		return map[string]any{}
+	}
+	return m
 }
 
 // audienceDefinition keeps the configured string when it means what the API stored: the API fills
