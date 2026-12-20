@@ -23,6 +23,10 @@ resource "bivrotha_catalog" "shop" {
   # sold items stay readable for 30 days; a server purchase event lowers stock
   sold_retention_days = 30
   stock_from_events   = true
+  # the categories that complete a look (RC-63), best first
+  complements = {
+    "Tops" = ["Bottoms", "Shoes"]
+  }
 }
 
 # one item per seller of the shop, kept current by the catalog job (RC-113)
@@ -48,6 +52,7 @@ resource "bivrotha_catalog" "sellers" {
 - `group_fallback` (String, Optional) The key an item without a `productKey` takes in this catalog (MK-39), as JSON (use `jsonencode`): `{fields, priceBands}`. `fields` are 1-6 of `brand`, `category`, `owner`, `attributes.<key>`; `priceBands` are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items.
 - `derived_from` (String, Optional) The name of a catalog this one is derived from (RC-113): its items are one per group of the source's items (set `group_by` too), rebuilt by the catalog job within 15 minutes of a change, and the recommend strategies work on them (sellers to follow, brands to explore). The source must exist and not be derived itself. Changing it empties the catalog and rebuilds it; removing it makes the catalog ordinary again and keeps its items. A derived catalog refuses feeds, imports and replace (409 `derived_catalog`).
 - `group_by` (String, Optional) The field of the source's items whose value is a group, one derived item each: `owner`, `brand`, `category` or `attributes.<key>`. Set together with `derived_from`.
+- `complements` (Map of List of String, Optional) The categories that complete a look (RC-63), as the manual map of `PUT /catalogs/complements`: a category path prefix to the 1-20 category path prefixes that go with it, best first (up to 500 keys, strings up to 512 characters). Matched without regard to case on whole ` > ` segments; the longest key wins. The recommend strategy `complements` ranks the items of those categories for an anchor item. Replaces the whole manual map of the catalog; leave it out to keep the stored one. Pairs learned from purchases are not part of it.
 - `replace_max_delete_share` (Number, Optional) The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 `replace_would_delete_too_much`. Default 0.5.
 
 ### Read-Only

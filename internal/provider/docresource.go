@@ -35,8 +35,9 @@ const (
 	kString fieldKind = iota
 	kBool
 	kNumber
-	kStrings // list of strings
-	kJSON    // a JSON document held as a string (use jsonencode)
+	kStrings    // list of strings
+	kJSON       // a JSON document held as a string (use jsonencode)
+	kMapStrings // map of lists of strings (RC-63)
 )
 
 type field struct {
@@ -109,6 +110,8 @@ func (r *docResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				a.PlanModifiers = []planmodifier.List{listplanmodifier.RequiresReplace()}
 			}
 			attrs[f.tf] = a
+		case kMapStrings:
+			attrs[f.tf] = schema.MapAttribute{ElementType: types.ListType{ElemType: types.StringType}, Optional: opt, Required: f.required, Description: f.desc}
 		default: // kString, kJSON
 			a := schema.StringAttribute{Required: f.required, Optional: opt, Computed: comp, Sensitive: f.sensitive, Description: f.desc}
 			if d, ok := f.def.(string); ok {
@@ -124,6 +127,11 @@ func (r *docResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 }
 
 // --- tftypes <-> Go ---
+
+func isMap(t tftypes.Type) bool {
+	_, ok := t.(tftypes.Map)
+	return ok
+}
 
 func toGo(v tftypes.Value) any {
 	if !v.IsKnown() || v.IsNull() {
@@ -143,6 +151,14 @@ func toGo(v tftypes.Value) any {
 		_ = v.As(&f)
 		x, _ := f.Float64()
 		return x
+	case isMap(v.Type()):
+		var m map[string]tftypes.Value
+		_ = v.As(&m)
+		out := map[string]any{}
+		for k, e := range m {
+			out[k] = toGo(e)
+		}
+		return out
 	default:
 		var l []tftypes.Value
 		_ = v.As(&l)
@@ -172,6 +188,15 @@ func fromGo(t tftypes.Type, x any) tftypes.Value {
 			return tftypes.NewValue(t, big.NewFloat(float64(n)))
 		}
 		return tftypes.NewValue(t, nil)
+	case isMap(t):
+		el := t.(tftypes.Map).ElementType
+		out := map[string]tftypes.Value{}
+		if xs, ok := x.(map[string]any); ok {
+			for k, e := range xs {
+				out[k] = fromGo(el, e)
+			}
+		}
+		return tftypes.NewValue(t, out)
 	default:
 		el := t.(tftypes.List).ElementType
 		out := []tftypes.Value{}
