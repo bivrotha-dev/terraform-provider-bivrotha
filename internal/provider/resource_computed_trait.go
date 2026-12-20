@@ -20,6 +20,7 @@ func newComputedTraitResource() resource.Resource {
 			{tf: "window_days", api: "windowDays", kind: kNumber, required: true, desc: "Window, 1-366 days."},
 			{tf: "unit", api: "unit", def: "person", desc: "What is counted: person (default) or group, the events that name a group (groupId), kept in the group's own profile."},
 			{tf: "group_kind", api: "groupKind", desc: "Kind of group; required when unit is group (^[a-z][a-z0-9_]{0,31}$)."},
+			{tf: "notify", api: "notify", kind: kJSON, desc: "JSON list of {op, value} (op gte or lte, at most 8): the thresholds at which the trait writes a computed_crossed change. A number aggregate only."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
