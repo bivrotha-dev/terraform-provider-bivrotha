@@ -152,6 +152,33 @@ func TestLookalikeSeedResourceLifecycle(t *testing.T) {
 	}
 }
 
+func TestLookalikeSeedBodyCarriesDefinitionExcludeAndWeights(t *testing.T) {
+	top, err := lookalikeSeedBody(vals{
+		"name": "Top", "source": "top_percentile",
+		"definition":   map[string]any{"metric": "orders", "percentile": float64(80)},
+		"exclude":      map[string]any{"source": "audience", "ref": "aud"},
+		"blockWeights": map[string]any{"A": 0.5},
+	})
+	if err != nil || top["ref"] != nil || top["definition"] == nil || top["exclude"] == nil || top["blockWeights"] == nil {
+		t.Fatalf("top_percentile body: %v %v", top, err)
+	}
+	plain, err := lookalikeSeedBody(vals{"name": "x", "source": "audience", "ref": "aud", "unit": "person"})
+	if err != nil || plain["ref"] != "aud" || plain["definition"] != nil || plain["exclude"] != nil {
+		t.Fatalf("plain body: %v %v", plain, err)
+	}
+	for _, bad := range []vals{
+		{"name": "x", "source": "top_percentile"},
+		{"name": "x", "source": "top_percentile", "ref": "r", "definition": map[string]any{}},
+		{"name": "x", "source": "audience"},
+		{"name": "x", "source": "audience", "ref": "r", "definition": map[string]any{}},
+		{"name": "x", "source": "csv", "ref": "r"},
+	} {
+		if _, err := lookalikeSeedBody(bad); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+}
+
 func TestLookalikeResourcesAreRegistered(t *testing.T) {
 	names := map[string]bool{}
 	for _, f := range (&bivrothaProvider{}).Resources(context.Background()) {
