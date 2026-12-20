@@ -84,6 +84,12 @@ resource "bivrotha_event_policy" "shop" {
   `session`); an empty list turns stripping off (EV-66).
 - `pii_subject_ids` (String, Optional) What an email-shaped `subject.accountId` or
   `propertyIdScoped` does: `warn` (default) or `block` (EV-66).
+- `refunded_purchases` (String, Optional) What a fully refunded or cancelled purchase counts for
+  (EV-107): `count` (default) keeps it a conversion; `exclude` leaves it out of experiments, funnels,
+  attribution, lookalike seeds and outcomes, prediction labels and recommendation signals. Revenue and
+  lifetime value are net of refunds either way.
+- `revenue_refunds_by` (String, Optional) The period the revenue report puts a refund in (EV-106):
+  `purchase` (default, that of its purchase) or `refund` (that of the refund's own date).
 
 ### Read-Only
 
