@@ -41,6 +41,7 @@ resource "bivrotha_flag" "checkout" {
 - `exclusion_group` (String, Optional) Exclusion group: flags of one group split the population so nobody is assigned by two of them. Needs `exclusion_share`.
 - `exclusion_share` (Number, Optional) Percent of the exclusion group this flag owns (above 0, at most 100). The server allocates the range and keeps it until the share changes; a group with less free is refused.
 - `guardrails` (String, Optional) JSON list of `{event, max_drop_pct}`: rollout guardrails compared before/after the rollout; a breach kills the flag. Defaults to `[]`.
+- `rollout_plan` (String, Optional) JSON list of `{pct, hold_secs}` (use jsonencode): a staged rollout of at most 10 steps with a strictly rising pct. An enabled flag serves the first step and moves to the next once the hold has passed and no guardrail is breached; the last step needs no hold. Defaults to `[]`.
 - `guardrail_baseline_days` (Number, Optional) Days before the rollout used as the guardrail baseline (1 to 28). Defaults to 7.
 
 ### Read-Only

@@ -36,6 +36,9 @@ func newFlagResource() resource.Resource {
 			{tf: "guardrails", api: "guardrails", kind: kJSON, def: "[]",
 				desc: "JSON list of {event, max_drop_pct}: rollout guardrails compared before/after " +
 					"the rollout; a breach kills the flag."},
+			{tf: "rollout_plan", api: "rolloutPlan", kind: kJSON, def: "[]",
+				desc: "JSON list of {pct, hold_secs} (use jsonencode): a staged rollout of at most 10 steps with a strictly rising pct. " +
+					"An enabled flag serves the first step and moves to the next once the hold has passed and no guardrail is breached; the last step needs no hold."},
 			{tf: "guardrail_baseline_days", api: "guardrailBaselineDays", kind: kNumber, def: 7.0,
 				desc: "Days before the rollout used as the guardrail baseline (1 to 28)."},
 		},
@@ -49,7 +52,8 @@ func newFlagResource() resource.Resource {
 				"variants": v["variants"], "audience": v["audience"], "rolloutPct": v["rolloutPct"],
 				"purpose": v["purpose"], "bucketBy": v["bucketBy"],
 				"prerequisites": v["prerequisites"], "exclusionGroup": v["exclusionGroup"], "exclusionShare": v["exclusionShare"],
-				"guardrails": v["guardrails"], "guardrailBaselineDays": v["guardrailBaselineDays"]}
+				"guardrails": v["guardrails"], "guardrailBaselineDays": v["guardrailBaselineDays"],
+				"rolloutPlan": v["rolloutPlan"]}
 			if body["variants"] == nil {
 				body["variants"] = []any{}
 			}
@@ -64,6 +68,9 @@ func newFlagResource() resource.Resource {
 			}
 			if body["guardrails"] == nil {
 				body["guardrails"] = []any{}
+			}
+			if body["rolloutPlan"] == nil {
+				body["rolloutPlan"] = []any{}
 			}
 			if body["guardrailBaselineDays"] == nil {
 				body["guardrailBaselineDays"] = 7
