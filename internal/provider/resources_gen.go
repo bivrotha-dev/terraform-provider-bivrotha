@@ -22,6 +22,7 @@ func generatedResources() []func() resource.Resource {
 		newCatalogFeedResource,
 		newCatalogResource,
 		newComputedTraitResource,
+		newConnectorInboundResource,
 		newConnectorSourceResource,
 		newConsentCategoryMapResource,
 		newConsentRegionGroupResource,
