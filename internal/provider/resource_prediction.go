@@ -22,6 +22,8 @@ func newPredictionResource() resource.Resource {
 			{tf: "min_examples", api: "min_examples", kind: kNumber, def: 100.0, desc: "Minimum training examples."},
 			{tf: "unit", api: "unit", def: "person", desc: "What is scored: person (default) or group (from the events that name each group)."},
 			{tf: "group_kind", api: "group_kind", desc: "Kind of group (the API calls it groupKind); required when unit is group."},
+			{tf: "label", api: "label", kind: kJSON, desc: "What the model predicts as JSON (use jsonencode): {any_of = [{event, where = [{path, op, value}]}], absent}. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with absent. Leave it out to keep label_event."},
+			{tf: "population_audience_id", api: "population_audience_id", desc: "Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },
@@ -35,6 +37,11 @@ func newPredictionResource() resource.Resource {
 			for k, x := range spec {
 				out[k] = x
 			}
+			// the API stores {audience_id} (or an older bare id); the resource exposes the id
+			if id := populationID(spec["population"]); id != "" {
+				out["population_audience_id"] = id
+			}
+			delete(out, "population")
 			return out, nil
 		},
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
@@ -44,10 +51,27 @@ func newPredictionResource() resource.Resource {
 					spec[k] = x
 				}
 			}
+			if id, ok := spec["population_audience_id"]; ok {
+				delete(spec, "population_audience_id")
+				spec["population"] = vals{"audience_id": id}
+			}
 			return nil, c.Do(ctx, http.MethodPost, "predictions", nil, vals{"orgId": c.Org, "spec": spec}, nil)
 		},
 		del: func(ctx context.Context, c *Client, v vals) error {
 			return c.Do(ctx, http.MethodDelete, "predictions", q("name", sv(v, "name")), nil, nil)
 		},
 	}
+}
+
+// populationID reads a stored population: {audience_id} or the older bare audience id.
+func populationID(p any) string {
+	switch x := p.(type) {
+	case string:
+		return x
+	case map[string]any:
+		if id, ok := x["audience_id"].(string); ok {
+			return id
+		}
+	}
+	return ""
 }

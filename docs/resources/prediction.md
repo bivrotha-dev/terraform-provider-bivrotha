@@ -33,6 +33,8 @@ resource "bivrotha_prediction" "churn" {
 - `epochs` (Number, Optional) Defaults to 200.
 - `holdout_pct` (Number, Optional) Defaults to 20.
 - `min_examples` (Number, Optional) Defaults to 100.
+- `label` (String, Optional) What the model predicts as JSON (use `jsonencode`): `{any_of = [{event, where = [{path, op, value}]}], absent}`. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with `absent`.
+- `population_audience_id` (String, Optional) Id of the audience the model trains and scores on (training uses who was in it at the cut-off). Leave it out for everyone with events.
 
 ### Read-Only
 
