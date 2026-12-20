@@ -84,7 +84,7 @@ The `definition` accepts the journey fields added for sending:
 - A journey's `quiet_hours` with `tz` (`profile` for the person's own time zone, or an IANA name such as `Europe/London`), `fallback_tz` for a person with none, and `weekdays` (1 Monday to 7 Sunday); a journey's `priority` (0 to 100).
 - A `wait_until` step: `local_time` (`HH:MM`), `weekdays`, `tz` and `fallback_tz`; it waits for the next such time in the person's zone.
 - A journey's `goal`: `{event, where, window_secs, value_attr}`, the event that counts as a conversion within `window_secs` (60 to 31536000) of entry, with the revenue read from `value_attr`; `exit_on_goal = true` ends the person's run when they convert.
-- A send step's `category`, `transactional` (skips quiet hours, caps and the throttle), `send_at = "best_hour"` with `fallback_hour`, `destinations` with `first = "reachable"`, and `on_suppressed`, `on_fail` and `await_secs` for the paths out of a send.
+- A send step's `category`, `transactional` (skips quiet hours, caps and the throttle), `send_at = "best_hour"` with `fallback_hour`, `send_at = { lookalike = "best_send_hour", fallback_hour = 9 }` (the hour the person's nearest neighbours engage in most, on the person's own clock), a `recommend` block (`slot` or `strategy`, `limit`, `min_items`, `skip_if_not_personal`: the items are ranked when the message is delivered and a thin or non-personal send is left out), `destinations` with `first = "reachable"`, and `on_suppressed`, `on_fail` and `await_secs` for the paths out of a send.
 
 Their exact names and limits are in the API reference of `POST /journeys`.
 
