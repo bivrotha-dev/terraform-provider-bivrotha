@@ -18,6 +18,7 @@ func generatedResources() []func() resource.Resource {
 		newAspectDomainOverrideResource,
 		newAspectMappingResource,
 		newAspectOverrideResource,
+		newAttributionSettingsResource,
 		newAttributionTouchTypeResource,
 		newAudienceDestinationResource,
 		newAudienceResource,

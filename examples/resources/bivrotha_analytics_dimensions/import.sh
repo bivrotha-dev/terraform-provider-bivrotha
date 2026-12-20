@@ -1,0 +1,1 @@
+terraform import bivrotha_analytics_dimensions.this analytics_dimensions
