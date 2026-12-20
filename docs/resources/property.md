@@ -15,10 +15,11 @@ API: POST/GET `/api/v1/properties`.
 
 ```terraform
 resource "bivrotha_property" "web" {
-  niche_node   = "commerce.fashion"
-  sharing_mode = "private"
-  environment  = "prod"
-  timezone     = "America/Los_Angeles"
+  niche_node           = "commerce.fashion"
+  secondary_niche_node = "commerce.beauty"
+  sharing_mode         = "private"
+  environment          = "prod"
+  timezone             = "America/Los_Angeles"
 }
 ```
 
@@ -27,6 +28,7 @@ resource "bivrotha_property" "web" {
 ### Arguments
 
 - `niche_node` (String, Optional, forces replacement) Taxonomy node id (`GET /api/v1/network/taxonomy`), e.g. `commerce.fashion`.
+- `secondary_niche_node` (String, Optional, updates in place) A second taxonomy node for a property that spans two niches; network block lists match a property by either niche.
 - `sharing_mode` (String, Optional, forces replacement) `private` (default), `network` or `collab`.
 - `environment` (String, Optional, forces replacement) `dev`, `staging` or `prod` (default).
 - `test_mode` (Boolean, Optional, updates in place) `false` by default. When `true`, every call to the
