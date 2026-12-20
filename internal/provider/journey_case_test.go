@@ -100,6 +100,22 @@ func TestJourneyCamelCapListAndSendPaths(t *testing.T) {
 	}
 }
 
+// RC-92, RC-110: a send's recommend block and lookalike send_at are renamed, so either spelling plans nothing.
+func TestJourneyCamelRecommendBlockAndLookalikeSendAt(t *testing.T) {
+	const def = `{"entry":{"type":"event","name":"e"},"start":"m","steps":{"m":{"type":"send",` +
+		`"destination":"email","send_at":{"lookalike":"best_send_hour","fallback_hour":9},` +
+		`"recommend":{"slot":"digest","limit":6,"min_items":3,"skip_if_not_personal":true,"item_id":"$trigger"},` +
+		`"template":"t","purpose":"advertising","next":"x"},"x":{"type":"exit"}}}`
+	m := journeyCamel(parse(t, def)).(map[string]any)["steps"].(map[string]any)["m"].(map[string]any)
+	if !reflect.DeepEqual(m["sendAt"], map[string]any{"lookalike": "best_send_hour", "fallbackHour": float64(9)}) {
+		t.Fatalf("sendAt: %v", m["sendAt"])
+	}
+	want := map[string]any{"slot": "digest", "limit": float64(6), "minItems": float64(3), "skipIfNotPersonal": true, "itemId": "$trigger"}
+	if !reflect.DeepEqual(m["recommend"], want) {
+		t.Fatalf("recommend: %v", m["recommend"])
+	}
+}
+
 func TestJourneyResourceSpelling(t *testing.T) {
 	f := &journeyAPI{}
 	srv := httptest.NewServer(f)

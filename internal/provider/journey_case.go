@@ -83,6 +83,14 @@ func journeyCamel(def any) any {
 				if t, has := m["to"]; has {
 					m["to"] = camelShallow(t)
 				}
+				// RC-92, RC-110: a send's recommend block and a lookalike send_at are objects with
+				// multi-word keys (min_items, skip_if_not_personal, fallback_hour); links stays as written
+				if r, has := m["recommend"]; has {
+					m["recommend"] = camelShallow(r)
+				}
+				if a, has := m["sendAt"]; has {
+					m["sendAt"] = camelShallow(a)
+				}
 			}
 			out[name] = s
 		}
