@@ -44,9 +44,18 @@ func journeyCamel(def any) any {
 	if !ok {
 		return def
 	}
-	for _, k := range []string{"entry", "quietHours", "frequencyCap"} {
+	for _, k := range []string{"entry", "quietHours", "frequencyCap", "throttle"} {
 		if x, has := d[k]; has {
-			d[k] = camelShallow(x)
+			// AJ-52: a frequency cap is one entry or a list of entries
+			if list, isList := x.([]any); isList {
+				out := make([]any, len(list))
+				for i, e := range list {
+					out[i] = camelShallow(e)
+				}
+				d[k] = out
+			} else {
+				d[k] = camelShallow(x)
+			}
 		}
 	}
 	if steps, ok := d["steps"].(map[string]any); ok {
@@ -56,6 +65,9 @@ func journeyCamel(def any) any {
 			if m, ok := s.(map[string]any); ok {
 				if c, has := m["cond"]; has {
 					m["cond"] = camelShallow(c)
+				}
+				if t, has := m["to"]; has {
+					m["to"] = camelShallow(t)
 				}
 			}
 			out[name] = s

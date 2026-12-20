@@ -79,6 +79,35 @@ func (f *journeyAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// AJ-52, AJ-46: a cap list and the new send fields are renamed too, and the names of destinations
+// (the keys of destination_channels) are data and stay as written.
+func TestJourneyCamelCapListAndSendPaths(t *testing.T) {
+	const def = `{"entry":{"type":"event","name":"e"},"start":"m","priority":70,` +
+		`"quiet_hours":{"start_hour":21,"end_hour":8,"tz":"profile","fallback_tz":"Europe/London"},` +
+		`"frequency_cap":[{"max":1,"per_secs":60,"channel":"sms"},{"max":2,"per_secs":90,"category":"promo"}],` +
+		`"steps":{"m":{"type":"send","destinations":["push_d"],"destination_channels":{"push_d":"push"},` +
+		`"on_fail":"x","await_secs":60,"send_at":"best_hour","template":"t","purpose":"advertising","next":"x"},` +
+		`"x":{"type":"exit"}}}`
+	got := journeyCamel(parse(t, def)).(map[string]any)
+	caps := got["frequencyCap"].([]any)
+	if len(caps) != 2 || caps[0].(map[string]any)["perSecs"] != float64(60) {
+		t.Fatalf("cap list: %v", got["frequencyCap"])
+	}
+	if got["quietHours"].(map[string]any)["fallbackTz"] != "Europe/London" {
+		t.Fatalf("quiet hours: %v", got["quietHours"])
+	}
+	m := got["steps"].(map[string]any)["m"].(map[string]any)
+	if m["onFail"] != "x" || m["awaitSecs"] != float64(60) || m["sendAt"] != "best_hour" {
+		t.Fatalf("send: %v", m)
+	}
+	if !reflect.DeepEqual(m["destinationChannels"], map[string]any{"push_d": "push"}) {
+		t.Fatalf("destination names are data: %v", m["destinationChannels"])
+	}
+	if !reflect.DeepEqual(journeyCamel(got), got) {
+		t.Fatal("camelCase is not stable")
+	}
+}
+
 func TestJourneyResourceSpelling(t *testing.T) {
 	f := &journeyAPI{}
 	srv := httptest.NewServer(f)
