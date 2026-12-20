@@ -58,7 +58,7 @@ func TestProfileStateRules(t *testing.T) {
 	if got, err := d.read(ctx, c, vals{"propertyId": "p1"}); err != nil || got["propertyId"] != "p1" {
 		t.Fatalf("property read %v %v", got, err)
 	}
-	if err := d.del(ctx, c, vals{"propertyId": "p1"}); err != nil || method != http.MethodDelete || lastQuery != "property=p1" {
+	if err := d.del(ctx, c, vals{"propertyId": "p1"}); err != nil || method != http.MethodDelete || lastQuery != "org=o1&orgId=o1&property=p1" {
 		t.Fatalf("delete %s ?%s %v", method, lastQuery, err)
 	}
 	if d.id(vals{}) != "org" || d.id(vals{"propertyId": "p1"}) != "p1" {

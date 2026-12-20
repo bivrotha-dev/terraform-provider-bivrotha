@@ -14,7 +14,7 @@ func TestDestinationHealth(t *testing.T) {
 	f, c := newFake(t)
 	h := newCRUD(t, c, newDestinationResource().(resource.ResourceWithImportState))
 	cfg, _ := types.MapValueFrom(context.Background(), types.StringType, map[string]string{"url": "https://a"})
-	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType),
+	st := h.create(destinationModel{PropertyIDs: types.SetNull(types.StringType), Environments: types.SetNull(types.StringType), RequirePurposes: types.SetNull(types.StringType), Regions: types.SetNull(types.StringType),
 		ID: types.StringUnknown(), CatalogID: s("webhook"), Name: s("hook"), Config: cfg, Enabled: types.BoolValue(true),
 		FailingAfter: types.Int64Value(3), PauseAfter: types.Int64Value(0), DegradedRate: types.Float64Value(0.2), Health: types.StringUnknown()})
 	m := get[destinationModel](t, st)

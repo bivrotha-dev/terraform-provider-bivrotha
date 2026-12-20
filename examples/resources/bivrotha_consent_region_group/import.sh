@@ -1,0 +1,1 @@
+terraform import bivrotha_consent_region_group.example NORDICS

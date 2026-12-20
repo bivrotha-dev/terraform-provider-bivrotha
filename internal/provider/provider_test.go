@@ -298,7 +298,7 @@ func TestSource(t *testing.T) {
 	tags, _ := types.SetValueFrom(context.Background(), types.StringType, []string{"web"})
 	events, _ := types.SetValueFrom(context.Background(), types.StringType, []string{"invoice_paid", "refund_*"})
 	st := h.create(sourceModel{ID: types.StringUnknown(), Name: s("site"), PropertyID: types.StringNull(), Tags: tags,
-		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(),
+		Prefix: types.StringUnknown(), WriteKey: types.StringUnknown(), Origins: types.SetNull(types.StringType), AppIDs: types.SetNull(types.StringType), AllowedIPs: types.SetNull(types.StringType),
 		Paused: types.BoolValue(true), AllowedEvents: events, SchemaMode: s("reject"), RatePerSecond: types.Int64Value(25),
 		TestMode: types.BoolValue(false), SkewCorrection: types.BoolValue(false)})
 	m := get[sourceModel](t, st)
