@@ -158,6 +158,10 @@ func (m *audienceModel) fill(row map[string]any) {
 			}
 		}
 		m.PropertyIDs = types.ListValueMust(types.StringType, vals)
+	} else if !m.PropertyIDs.IsNull() && !m.PropertyIDs.IsUnknown() && len(m.PropertyIDs.Elements()) > 0 {
+		// the server holds none: a null list is an unset scope, and an empty list in the config
+		// stays empty (it means the same), so only a scope removed behind our back is cleared
+		m.PropertyIDs = types.ListNull(types.StringType)
 	}
 	if v, ok := row["enterAfterSecs"].(float64); ok {
 		m.EnterAfterSecs = types.Int64Value(int64(v))

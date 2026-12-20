@@ -116,6 +116,7 @@ resource "bivrotha_audience" "vip_list" {
 - `purpose` (String, Optional) Defaults to `analytics`.
 - `usage` (String, Optional) `first_party`, `export`, `advertising` or `network`. Defaults to `export`. Only `first_party` allows `k_min` below 50.
 - `k_min` (Number, Optional) Minimum audience size. Defaults to 50.
+- `property_ids` (List of String, Optional) Count the events of these properties only (at most 20 property ids). Omit for every property of the organization. Traits, preferences and scores stay organization-wide.
 - `parameter` (String, Optional) `group` evaluates the one definition once per group (a store, a team): the event and sequence rules marked `"group": "$group"` count that group's events and each person is a member per group. Fixed when the audience is created; changing it replaces the audience. The same as `"parameter": "group"` inside the definition JSON: set one of the two (both with different values is `422 parameter_conflict`).
 
 ### Read-Only
