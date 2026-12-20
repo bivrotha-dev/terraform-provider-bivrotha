@@ -63,6 +63,7 @@ func generatedResources() []func() resource.Resource {
 		newProfilePanelResource,
 		newProfileStateRulesResource,
 		newPropertyAppClientsResource,
+		newPropertyGroupResource,
 		newPropertyOriginsResource,
 		newPropertyResource,
 		newPropertyWriteProofResource,
