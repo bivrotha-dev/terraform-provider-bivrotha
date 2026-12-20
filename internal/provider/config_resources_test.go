@@ -151,6 +151,18 @@ func TestFlagResource(t *testing.T) {
 	if f.flags["checkout"]["purpose"] != "personalization" || f.flags["checkout"]["bucketBy"] != "subject" {
 		t.Fatalf("purpose and bucket_by default on write: %v", f.flags["checkout"])
 	}
+	if p, ok := f.flags["checkout"]["prerequisites"].([]any); !ok || len(p) != 0 {
+		t.Fatalf("prerequisites default to none on write: %v", f.flags["checkout"])
+	}
+	// AJ-74: prerequisites and an exclusion share go to the API as given.
+	docCreate(t, d, map[string]any{"property_id": "p1", "key": "layered", "enabled": true,
+		"default_variant": "off", "variants": `[{"key":"on","weight":1}]`, "rollout_pct": 100.0,
+		"prerequisites": `[{"flag":"checkout","variant":"on"}]`, "exclusion_group": "pricing", "exclusion_share": 25.0})
+	if l := f.flags["layered"]; l["exclusionGroup"] != "pricing" || l["exclusionShare"] != 25.0 ||
+		len(l["prerequisites"].([]any)) != 1 {
+		t.Fatalf("prerequisites and exclusion: %v", l)
+	}
+	delete(f.flags, "layered")
 	// Drift: someone disables it in the dashboard; read reflects it, variants JSON keeps its text.
 	f.flags["checkout"]["enabled"] = false
 	st, ok := docRead(t, d, st)
