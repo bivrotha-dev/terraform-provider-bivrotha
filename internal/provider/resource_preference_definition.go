@@ -13,7 +13,7 @@ func newPreferenceDefinitionResource() resource.Resource {
 		desc: "A preference key: a custom key (PREF-3), or the settings row of a standard key (label, translations, group, order, max_items, inference). A standard key's type is built in.",
 		fields: []field{
 			{tf: "key", api: "key", required: true, replace: true, desc: "Preference key."},
-			{tf: "type", api: "type", required: true, desc: "string, number, boolean, string_list, enum, enum_list, price_band, price_band_list, number_range, object_list, topic_matrix or timestamp. For a standard key, its built-in type."},
+			{tf: "type", api: "type", required: true, desc: "string, number, boolean, string_list, enum, enum_list, price_band, price_band_list, number_range, object_list, size_list, topic_matrix or timestamp. For a standard key, its built-in type."},
 			{tf: "allowed", api: "allowed", kind: kStrings, desc: "Allowed values (enum, enum_list)."},
 			{tf: "description", api: "description", def: "", desc: "What the preference means."},
 			{tf: "match", api: "match", kind: kJSON, desc: "Binds the key to an item field so recommend can rank by it, as JSON (use jsonencode): {field = \"attributes.style\", mode = \"lift\", weight = 0.5}. field is id, brand, category, owner, locale, currency or attributes.<key>; mode lift, filter or exclude (exclude needs a string_list or enum_list key and applies without consent; {field, effect = \"exclude\"|\"boost\"} is accepted as mode exclude|lift). Unset: the key does not rank."},

@@ -75,6 +75,7 @@ func generatedResources() []func() resource.Resource {
 		newPropertyOriginsResource,
 		newPropertyResource,
 		newPropertyWriteProofResource,
+		newPullSourceResource,
 		newRecommendSettingsResource,
 		newRecommendationSlotResource,
 		newReportResource,
