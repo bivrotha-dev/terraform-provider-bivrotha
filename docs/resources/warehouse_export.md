@@ -2,12 +2,12 @@
 page_title: "bivrotha_warehouse_export Resource - bivrotha"
 subcategory: ""
 description: |-
-  A scheduled warehouse export (PRO-13, WH-2). Only `active` changes in place; any design change replaces it.
+  A scheduled warehouse export (PRO-13, WH-2). Only `active` and `on_erasure` change in place; any design change replaces it.
 ---
 
 # bivrotha_warehouse_export (Resource)
 
-A scheduled warehouse export (PRO-13, WH-2). Only `active` changes in place; any design change replaces it.
+A scheduled warehouse export (PRO-13, WH-2). Only `active` and `on_erasure` change in place; any design change replaces it.
 
 API: GET/POST `/api/v1/warehouse/exports`, PATCH/DELETE `/api/v1/warehouse/exports/{id}`.
 
@@ -34,6 +34,7 @@ resource "bivrotha_warehouse_export" "events" {
 - `purpose` (String, Optional, forces replacement)
 - `interval_seconds` (Number, Optional, forces replacement)
 - `active` (Bool, Optional) Default true.
+- `on_erasure` (String, Optional) `forward` (default): each run also writes `_erasures/<run>.ndjson.gz` with the people erased or restricted since the last run. `none`: the export is listed in the request's evidence as not called. Changes in place.
 
 ### Read-Only
 

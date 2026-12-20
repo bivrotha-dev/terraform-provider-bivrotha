@@ -59,6 +59,8 @@ type destinationModel struct {
 	DeliveryMaxBatch  types.Int64   `tfsdk:"delivery_max_batch"`
 	DeliveryMaxPerSec types.Float64 `tfsdk:"delivery_max_per_second"`
 	DeliveryOrdering  types.String  `tfsdk:"delivery_ordering"`
+	// OnErasure (CS-48): forward | none, whether an erasure or restriction of a person is forwarded.
+	OnErasure types.String `tfsdk:"on_erasure"`
 }
 
 func newDestinationResource() resource.Resource { return &destinationResource{} }
@@ -88,6 +90,11 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				// No static default: a new destination gets the API default (`failed`), an existing one keeps what it reads back.
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Description:   "Keep the redacted request and reply of deliveries for 7 days: `off`, `failed` (batches that failed or will be retried) or `all`. Unset: `failed` for a new destination; an existing one keeps its current value."},
+			"on_erasure": schema.StringAttribute{Optional: true, Computed: true,
+				// No static default: a new destination gets the API default (`forward`), an existing one keeps what it reads back
+				// (destinations from before the setting existed read back `none` until it is turned on).
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "Whether an erasure or restriction of a person is forwarded to this destination: `forward` (the vendor's deletion call, or a `subject_erased` / `subject_suppressed` event) or `none` (listed in the request's evidence as not called). Unset: `forward` for a new destination; an existing one keeps its current value."},
 			"max_attempts": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(33),
 				Description: "Failed attempts before a delivery is dead-lettered (1 to 64). Waits grow from 10 s to 1 h, so the default spans about 24 h."},
 			"accept_test_events": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
@@ -146,6 +153,9 @@ func (m *destinationModel) fill(ctx context.Context, row map[string]any) {
 	m.fillScope(ctx, row)
 	if c, ok := row["captureBodies"].(string); ok {
 		m.CaptureBodies = types.StringValue(c)
+	}
+	if o, ok := row["onErasure"].(string); ok {
+		m.OnErasure = types.StringValue(o)
 	}
 	if n, ok := row["maxAttempts"].(float64); ok {
 		m.MaxAttempts = types.Int64Value(int64(n))
@@ -289,6 +299,9 @@ func (m *destinationModel) body(ctx context.Context) (map[string]any, error) {
 	}
 	if !m.CaptureBodies.IsNull() && !m.CaptureBodies.IsUnknown() {
 		b["captureBodies"] = m.CaptureBodies.ValueString()
+	}
+	if !m.OnErasure.IsNull() && !m.OnErasure.IsUnknown() {
+		b["onErasure"] = m.OnErasure.ValueString()
 	}
 	if !m.MaxAttempts.IsNull() && !m.MaxAttempts.IsUnknown() {
 		b["maxAttempts"] = m.MaxAttempts.ValueInt64()

@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -270,5 +271,53 @@ func TestSchemaSettingsRowCarriesTheInterestSignal(t *testing.T) {
 	}
 	if m, ok := got["interestSignalByRole"].(map[string]any); !ok || m["buyer"] != "normal" {
 		t.Fatalf("the per-role signals are read back: %v", got)
+	}
+}
+
+// CS-6: a row keeps gpcRemoves and dntRemoves only where they differ from the built-in three, so a
+// config that never named them reads back equal; the lists come back sorted and lower case.
+func TestConsentRegionsKeepsSignalListsOnlyWhenCustom(t *testing.T) {
+	rows := []any{
+		map[string]any{"propertyId": "p", "region": "us", "mode": "opt_out",
+			"gpcRemoves": []any{"research", "advertising", "clean_room"}, "dntRemoves": []any{"Research", "advertising", "clean_room"}},
+		map[string]any{"propertyId": "p", "region": "de", "mode": "opt_in",
+			"gpcRemoves": []any{"measurement", "advertising"}, "dntRemoves": []any{}},
+	}
+	got := consentRegions(rows, "p")
+	de, us := got[0].(map[string]any), got[1].(map[string]any)
+	if _, ok := us["gpcRemoves"]; ok {
+		t.Fatalf("the built-in three is left out: %v", us)
+	}
+	if _, ok := us["dntRemoves"]; ok {
+		t.Fatalf("case does not make it custom: %v", us)
+	}
+	if !reflect.DeepEqual(de["gpcRemoves"], []string{"advertising", "measurement"}) || !reflect.DeepEqual(de["dntRemoves"], []string{}) {
+		t.Fatalf("a custom list is kept, sorted (and [] means nothing is removed): %v", de)
+	}
+}
+
+// CS-6: acknowledge rides on the write, and only when it is set.
+func TestConsentSettingsAcknowledge(t *testing.T) {
+	var last map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		last = map[string]any{}
+		_ = json.NewDecoder(r.Body).Decode(&last)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(srv.Close)
+	c := &Client{BaseURL: srv.URL, Token: "tok", Org: "o1"}
+	d := newConsentSettingsResource().(*docResource)
+	ctx := context.Background()
+	if _, err := d.write(ctx, c, vals{"propertyId": "p1", "regions": []any{}, "acknowledge": []any{"gpc_below_required"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(last["acknowledge"], []any{"gpc_below_required"}) {
+		t.Fatalf("sent %v", last)
+	}
+	if _, err := d.write(ctx, c, vals{"propertyId": "p1", "regions": []any{}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, has := last["acknowledge"]; has {
+		t.Fatalf("not sent when unset: %v", last)
 	}
 }
