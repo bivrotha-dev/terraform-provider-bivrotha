@@ -28,7 +28,7 @@ func TestOrgSupportAccessIsSentAndRead(t *testing.T) {
 	if _, ok := orgContactsBody(vals{})["supportAccess"]; ok {
 		t.Fatal("an unset setting must not be sent")
 	}
-	if row := orgContactsRow(map[string]any{}, "allowed"); row["supportAccess"] != "allowed" {
+	if row := orgContactsRow(map[string]any{}, "allowed", "EUR"); row["supportAccess"] != "allowed" || row["reportingCurrency"] != "EUR" {
 		t.Fatalf("row %v", row)
 	}
 }
