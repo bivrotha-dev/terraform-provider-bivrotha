@@ -27,6 +27,7 @@ func newRecommendationSlotResource() resource.Resource {
 			{tf: "fallbacks", api: "fallbacks", kind: kStrings, desc: "Non-personal strategies tried in order when the slot's strategy finds nothing (trending, popular, newest, popular_in_segment, back_in_stock, price_dropped; at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own fallbacks win."},
 			{tf: "min_items", api: "minItems", kind: kNumber, desc: "Fewer items than this (at most limit) answers no items with fallback below_min. Unset: 0. A request's own minItems wins."},
 			{tf: "top_up", api: "topUp", kind: kBool, desc: "true fills a list shorter than limit from the fallbacks; each added item is marked fallback. Unset: false. A request's own topUp wins."},
+			{tf: "links", api: "links", kind: kJSON, desc: "Default of a recommend request's links as JSON (use jsonencode): true, or {onUnavailable = \"similar\" or \"original\", fallbackUrl = \"https://...\", ttlDays = 1-90, image = true}. Every item then gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold; server callers only. Unset: none. A request's own links win."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
 		fromID: func(id string) vals { return vals{"name": id} },

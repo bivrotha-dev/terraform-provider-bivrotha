@@ -37,6 +37,7 @@ resource "bivrotha_recommendation_slot" "home" {
 - `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.
 - `min_items` (Number, Optional) At most `limit`. Fewer items than this answers no items with fallback `below_min`. Unset: 0. A request's own `minItems` wins.
 - `top_up` (Boolean, Optional) `true` fills a list shorter than `limit` from the fallbacks; each added item is marked `fallback`. Unset: false. A request's own `topUp` wins.
+- `links` (String, Optional) Default of a recommend request's `links` as JSON (use `jsonencode`): `true`, or `{onUnavailable = "similar" or "original", fallbackUrl = "https://...", ttlDays = 1-90, image = true}`. Every item then gets a `clickUrl` (and `imageUrl`) that records the click and goes to the item, or to a similar one when it has sold; server callers only. Unset: none. A request's own `links` win.
 
 ### Read-Only
 
