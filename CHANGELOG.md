@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resource `bivrotha_aspect_mapping` (PUT/GET/DELETE `/api/v1/aspects/mappings`; import as `<event>|<source_path>|<aspect>`): which standard aspect a field of your events is, with an optional `value_map` and a source `unit`, so you keep your own field names.
 - `bivrotha_org` has `support_access` (`allowed`, `on_approval` or `never`, default `on_approval`): whether Bivrotha staff may ask for time-boxed access to the org. Applying sets it; every request and use is in the audit log as `operator.*`.
 - Resources `bivrotha_service_account` (POST/PATCH/DELETE `/api/v1/service-accounts`; tokens stay with the CLI and API) and `bivrotha_scim_group_mappings` (GET/PUT `/api/v1/scim/group-mappings`; one per org). `bivrotha_member` takes `purposes` and `collaboration_id`.
 - Resource `bivrotha_property_app_clients` (GET/PUT `/api/v1/properties/{id}/app-clients`; import by property id): a property's native apps (`app_clients`) and what a public-key call with no Origin must prove (`app_write_mode`: `open`, `visitor_token`, `attested`).
