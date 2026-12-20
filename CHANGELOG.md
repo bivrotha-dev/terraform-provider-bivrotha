@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resource `bivrotha_interest_settings` (PF-33, PF-34, PF-37): event weights, private half-lives, what a purchase does to an interest and the event attributes that become private kinds. `bivrotha_profile_change_settings` takes `interest_rules`, `kinds_disabled` and `score_deltas` (PF-106); `bivrotha_property` takes `interest_attributes`.
 - Resource `bivrotha_connector_inbound`: the inbound mapping of a signed-envelope source (`inbound` rules by `<object>.<verb>`, `unmapped` drop or keep, `trust_person_id`), applied with PATCH `/api/v1/connectors/{connector}/{sourceKey}`.
 - `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
 - Resources `bivrotha_webhook`, `bivrotha_report`, `bivrotha_dashboard`, `bivrotha_role`, `bivrotha_retention_policy`, `bivrotha_hostname`, `bivrotha_alert_channel`, `bivrotha_journey_settings` and `bivrotha_api_key` (DX-67): the kinds `bivrotha apply` already reads from the file. `bivrotha_api_key` manages the metadata of a key (create adopts the live key of that name; the secret is never in state); `bivrotha_alert_channel.target` is write-only.
