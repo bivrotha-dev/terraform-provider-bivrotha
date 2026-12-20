@@ -102,7 +102,9 @@ func orElse(s, d string) string {
 var managedKinds = map[string]managedKind{
 	"api_key":                 {"keys", keyName},
 	"catalog":                 {"catalog", keyName},
+	"catalog_category_map":    {"catalogCategoryMap", func(v vals) string { return sv(v, "category") }},
 	"catalog_feed":            {"catalogFeeds", func(v vals) string { return sv(v, "catalog") + ":" + sv(v, "url") }},
+	"catalog_synonyms":        {"catalogSynonyms", func(v vals) string { return sv(v, "term") }},
 	"computed_trait":          {"computedTraits", keyName},
 	"connector_source":        {"connectors", func(v vals) string { return sv(v, "connector") + "/" + sv(v, "sourceKey") }},
 	"consent_category_map":    {"consentCategoryMap", keyProperty},
