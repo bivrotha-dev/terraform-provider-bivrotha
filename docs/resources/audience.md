@@ -32,6 +32,18 @@ resource "bivrotha_audience" "abandoned_cart" {
   usage      = "first_party"
   k_min      = 1
 }
+
+# One audience per group (a store, a team): the rules marked group = "$group" count that group's
+# events, and each person is a member per group. `parameter` is fixed at creation: changing it
+# replaces the audience. Writing "parameter": "group" inside the definition JSON means the same.
+resource "bivrotha_audience" "store_savers" {
+  name       = "store-savers"
+  parameter  = "group"
+  definition = jsonencode({ version = 2, root = { op = "leaf", predicate = { type = "event", name = "item_saved", group = "$group", where = [], op = "gte", count = 1, window_days = 30 } } })
+  purpose    = "analytics"
+  usage      = "first_party"
+  k_min      = 5
+}
 ```
 
 ## Schema
@@ -43,6 +55,7 @@ resource "bivrotha_audience" "abandoned_cart" {
 - `purpose` (String, Optional) Defaults to `analytics`.
 - `usage` (String, Optional) `first_party`, `export`, `advertising` or `network`. Defaults to `export`. Only `first_party` allows `k_min` below 50.
 - `k_min` (Number, Optional) Minimum audience size. Defaults to 50.
+- `parameter` (String, Optional) `group` evaluates the one definition once per group (a store, a team): the event and sequence rules marked `"group": "$group"` count that group's events and each person is a member per group. Fixed when the audience is created; changing it replaces the audience. The same as `"parameter": "group"` inside the definition JSON: set one of the two (both with different values is `422 parameter_conflict`).
 
 ### Read-Only
 
