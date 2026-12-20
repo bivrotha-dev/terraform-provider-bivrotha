@@ -8,7 +8,7 @@ import (
 )
 
 func newCatalogResource() resource.Resource {
-	put := func(ctx context.Context, c *Client, v vals) (vals, error) {
+	put := func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
 		body := vals{"name": v["name"], "description": sv(v, "description"), "vector": v["vector"]}
 		if s, ok := v["sellScore"]; ok {
 			body["sellScore"] = s
@@ -20,7 +20,16 @@ func newCatalogResource() resource.Resource {
 			body["groupFallback"] = g
 		}
 		body["replaceMaxDeleteShare"] = v["replaceMaxDeleteShare"]
-		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, without(body), nil)
+		// RC-113: both or neither
+		body["derivedFrom"] = v["derivedFrom"]
+		body["groupBy"] = v["groupBy"]
+		out := without(body)
+		// removing the derivation from the configuration makes the catalog an ordinary one again (its items stay)
+		if v["derivedFrom"] == nil && prior["derivedFrom"] != nil {
+			out["derivedFrom"] = nil
+			out["groupBy"] = nil
+		}
+		return nil, c.Do(ctx, http.MethodPut, "catalogs", nil, out, nil)
 	}
 	return &docResource{
 		typ:  "catalog",
@@ -34,6 +43,8 @@ func newCatalogResource() resource.Resource {
 			{tf: "stock_from_events", api: "stockFromEvents", kind: kBool, def: false, desc: "When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold (RC-23). Restock with PATCH /catalogs/items."},
 			{tf: "pair_level", api: "pairLevel", def: "auto", desc: "Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at (MK-39): auto (what people did with the item and, where it has none, with the items of its product group: the groupId of the catalog item, else the same brand and category), item (the item only) or group (the product group first)."},
 			{tf: "group_fallback", api: "groupFallback", kind: kJSON, desc: "The key an item without a productKey takes in this catalog (MK-39), as JSON (use jsonencode): {fields, priceBands}. fields are 1-6 of brand, category, owner, attributes.<key>; priceBands are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items."},
+			{tf: "derived_from", api: "derivedFrom", desc: "RC-113: the name of a catalog this one is derived from: its items are one per group of the source's items (set group_by too), rebuilt by the catalog job within 15 minutes of a change, and the recommend strategies work on them (sellers to follow, brands to explore). The source must exist and not be derived itself. Changing it empties the catalog and rebuilds it; removing it makes the catalog ordinary again and keeps its items. A derived catalog refuses feeds, imports and replace (409 derived_catalog)."},
+			{tf: "group_by", api: "groupBy", desc: "RC-113: the field of the source's items whose value is a group, one derived item each: owner, brand, category or attributes.<key>. Set together with derived_from."},
 			{tf: "replace_max_delete_share", api: "replaceMaxDeleteShare", kind: kNumber, def: float64(0.5), desc: "The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much (RC-38)."},
 		},
 		id:     func(v vals) string { return sv(v, "name") },
@@ -51,7 +62,7 @@ func newCatalogResource() resource.Resource {
 			return row, err
 		},
 		write: func(ctx context.Context, c *Client, v vals, prior vals) (vals, error) {
-			if _, err := put(ctx, c, v); err != nil {
+			if _, err := put(ctx, c, v, prior); err != nil {
 				return nil, err
 			}
 			// PUT without vector keeps the declaration: removing it from config clears it (items stay)

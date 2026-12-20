@@ -24,6 +24,13 @@ resource "bivrotha_catalog" "shop" {
   sold_retention_days = 30
   stock_from_events   = true
 }
+
+# one item per seller of the shop, kept current by the catalog job (RC-113)
+resource "bivrotha_catalog" "sellers" {
+  name         = "sellers"
+  derived_from = bivrotha_catalog.shop.name
+  group_by     = "owner"
+}
 ```
 
 ## Schema
@@ -38,6 +45,8 @@ resource "bivrotha_catalog" "shop" {
 - `stock_from_events` (Boolean, Optional) When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names and an item at stock 0 becomes sold. Default false. Restock with PATCH `/catalogs/items`.
 - `pair_level` (String, Optional) Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at (MK-39): `auto` (what people did with the item and, where it has none, with the items of its product group: the `productKey` of the catalog item, else the same brand and category), `item` (the item only) or `group` (the product group first). Default `auto`.
 - `group_fallback` (String, Optional) The key an item without a `productKey` takes in this catalog (MK-39), as JSON (use `jsonencode`): `{fields, priceBands}`. `fields` are 1-6 of `brand`, `category`, `owner`, `attributes.<key>`; `priceBands` are ascending upper bounds (up to 20) that add the price band to the key, or null for none. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items.
+- `derived_from` (String, Optional) The name of a catalog this one is derived from (RC-113): its items are one per group of the source's items (set `group_by` too), rebuilt by the catalog job within 15 minutes of a change, and the recommend strategies work on them (sellers to follow, brands to explore). The source must exist and not be derived itself. Changing it empties the catalog and rebuilds it; removing it makes the catalog ordinary again and keeps its items. A derived catalog refuses feeds, imports and replace (409 `derived_catalog`).
+- `group_by` (String, Optional) The field of the source's items whose value is a group, one derived item each: `owner`, `brand`, `category` or `attributes.<key>`. Set together with `derived_from`.
 - `replace_max_delete_share` (Number, Optional) The share (0-1) of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 `replace_would_delete_too_much`. Default 0.5.
 
 ### Read-Only
