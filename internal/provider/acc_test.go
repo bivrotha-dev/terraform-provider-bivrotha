@@ -76,3 +76,34 @@ func TestAccPropertyTimezone(t *testing.T) {
 		},
 	})
 }
+
+// EV-80, EV-83: the organization's cluster cap round-trips and updates in place, and a property gets its own
+// rules that import back.
+func TestAccIdentityRulesCapAndProperty(t *testing.T) {
+	cfg := func(cap int) string {
+		return `
+resource "bivrotha_identity_rules" "org" {
+  priority    = ["account_id", "property_id"]
+  cluster_cap = ` + strconv.Itoa(cap) + `
+}
+resource "bivrotha_property" "p" {
+  environment = "dev"
+}
+resource "bivrotha_identity_rules" "prop" {
+  property_id = bivrotha_property.p.id
+  priority    = ["account_id"]
+}`
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { accPreCheck(t) },
+		ProtoV6ProviderFactories: accFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg(3), Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr("bivrotha_identity_rules.org", "cluster_cap", "3"),
+				resource.TestCheckResourceAttrPair("bivrotha_identity_rules.prop", "property_id", "bivrotha_property.p", "id"),
+			)},
+			{Config: cfg(20), Check: resource.TestCheckResourceAttr("bivrotha_identity_rules.org", "cluster_cap", "20")},
+			{ResourceName: "bivrotha_identity_rules.prop", ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
