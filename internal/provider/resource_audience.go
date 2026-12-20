@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"reflect"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -15,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// POST/GET /audiences, PUT/DELETE /audiences/{id}.
+// POST/GET /audiences, PUT/DELETE /audiences/{id}. Destroy sends force=1 only with force_destroy (AJ-21).
 type audienceResource struct{ base }
 
 type audienceModel struct {
@@ -28,6 +29,10 @@ type audienceModel struct {
 	// EnterAfterSecs and ExitGraceSecs (AJ-16): the dwell time and the exit grace.
 	EnterAfterSecs types.Int64 `tfsdk:"enter_after_secs"`
 	ExitGraceSecs  types.Int64 `tfsdk:"exit_grace_secs"`
+	// Description (AJ-21): up to 500 characters of text saved with the audience.
+	Description types.String `tfsdk:"description"`
+	// ForceDestroy (AJ-21): delete although a live journey, flag, export or audience still uses it.
+	ForceDestroy types.Bool `tfsdk:"force_destroy"`
 	// Emit (AJ-17) says how a change is applied; the API does not store it, so state keeps what was configured.
 	Emit types.String `tfsdk:"emit"`
 	// DashboardURL (OP-33): where the audience is in the dashboard.
@@ -61,6 +66,8 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"activation_role":  schema.StringAttribute{Optional: true, Description: "Group audiences only: the member role the audience is activated to (default owner); each member is sent it on their own consent."},
 			"enter_after_secs": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must match before entering (0 = at once, at most 604800). A person who stops matching sooner never enters and no audience_entered is sent."},
 			"exit_grace_secs":  schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must stop matching before leaving (0 = at once, at most 604800). A person who matches again sooner never leaves and no audience_exited is sent."},
+			"description":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Description: "What the audience is for, up to 500 characters."},
+			"force_destroy":    schema.BoolAttribute{Optional: true, Description: "Delete the audience on destroy although a live journey, an enabled flag, an export or another audience still uses it (the API answers 409 audience_in_use otherwise). Only the destroy reads it."},
 			"emit":             schema.StringAttribute{Optional: true, Description: "all (default) or none. With none, a change to the definition is applied to everyone already in or out of the audience without audience_entered / audience_exited, destination messages or journeys. Not stored by the API."},
 		},
 	}
@@ -69,6 +76,9 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 func (m *audienceModel) fill(row map[string]any) {
 	m.ID, m.Name, m.Purpose = str(row, "id"), str(row, "name"), str(row, "purpose")
 	m.DashboardURL = dashboardURL(m.DashboardURL, row)
+	if d, ok := row["description"].(string); ok {
+		m.Description = types.StringValue(d)
+	}
 	if _, ok := row["usage"].(string); ok {
 		m.Usage = str(row, "usage")
 	}
@@ -120,6 +130,9 @@ func (r *audienceResource) write(ctx context.Context, method, p string, m *audie
 	}
 	if e := m.Emit.ValueString(); e != "" {
 		body["emit"] = e
+	}
+	if !m.Description.IsNull() && !m.Description.IsUnknown() {
+		body["description"] = m.Description.ValueString()
 	}
 	if err := r.c.Do(ctx, method, p, nil, body, &row); err != nil {
 		return err
@@ -211,7 +224,11 @@ func (r *audienceResource) Update(ctx context.Context, req resource.UpdateReques
 func (r *audienceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var m audienceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &m)...)
-	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), nil, nil, nil); err != nil && !isNotFound(err) {
+	q := url.Values{}
+	if m.ForceDestroy.ValueBool() {
+		q.Set("force", "1")
+	}
+	if err := r.c.Do(ctx, http.MethodDelete, "audiences/"+m.ID.ValueString(), q, nil, nil); err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Delete audience failed", err.Error())
 	}
 }
