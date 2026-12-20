@@ -147,6 +147,9 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "properties", m.ID.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *propertyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -195,6 +198,9 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	m.fill(ctx, row)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
+	if !resp.Diagnostics.HasError() {
+		r.markOne(ctx, &resp.Diagnostics, "properties", m.ID.ValueString(), m.ID.ValueString())
+	}
 }
 
 func (r *propertyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -205,6 +211,9 @@ func (r *propertyResource) Delete(ctx context.Context, req resource.DeleteReques
 	}
 	if err := r.c.Do(ctx, http.MethodDelete, "properties/"+m.ID.ValueString(), nil, nil, nil); err != nil {
 		resp.Diagnostics.AddError("Delete property failed", err.Error()+" (revoke its API keys first if this is 409 property_has_active_keys)")
+	}
+	if !resp.Diagnostics.HasError() {
+		r.releaseOne(ctx, &resp.Diagnostics, "properties", m.ID.ValueString())
 	}
 }
 

@@ -78,7 +78,8 @@ func TestJourneyResourceSpelling(t *testing.T) {
 	d := docCRUD(t, &Client{BaseURL: srv.URL, Token: "tok", Org: org}, newJourneyResource())
 
 	st := docCreate(t, d, map[string]any{"name": "vip", "status": "live", "definition": snakeJourney})
-	want := []string{"POST journeys?case=", "POST journeys/j1/publish?case=", "POST journeys/j1/status?case="}
+	want := []string{"POST journeys?case=", "POST journeys/j1/publish?case=", "POST journeys/j1/status?case=",
+		"PUT config/state?case="} // DX-71: the journey is then registered as managed
 	if !reflect.DeepEqual(f.calls, want) {
 		t.Fatalf("create must publish through /publish and /status: %v", f.calls)
 	}
@@ -105,7 +106,7 @@ func TestJourneyResourceSpelling(t *testing.T) {
 	f.calls = nil
 	resp := resource.DeleteResponse{State: st}
 	d.Delete(context.Background(), resource.DeleteRequest{State: st}, &resp)
-	if len(f.calls) != 1 || f.calls[0] != "POST journeys/j1/status?case=" {
+	if len(f.calls) != 2 || f.calls[0] != "POST journeys/j1/status?case=" || f.calls[1] != "PUT config/state?case=" {
 		t.Fatalf("destroy: %v", f.calls)
 	}
 }
