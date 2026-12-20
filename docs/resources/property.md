@@ -52,6 +52,13 @@ resource "bivrotha_property" "web" {
 - `created_at` (String)
 - `dashboard_url` (String) Absolute dashboard URL of this resource. Read-only.
 
+## Public listing
+
+A property with `sharing_mode` `network` or `collab` and `environment` `prod` is listed publicly with its
+verified domains and niche. Dev and staging properties are never listed. Changing `sharing_mode` through
+the API answers with `effect`, the sentences that say what the mode makes visible. `networkSample`
+(dev and staging only) is set through the API or the CLI, not this resource.
+
 ## Import
 
 Import by the property id:
