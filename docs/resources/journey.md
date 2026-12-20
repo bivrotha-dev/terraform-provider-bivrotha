@@ -27,6 +27,41 @@ resource "bivrotha_journey" "welcome" {
 }
 ```
 
+A journey can start from a change to a catalog item (`change` is `price_dropped`, `back_in_stock`, `sold`, `created` or `ending_soon`) for the people who showed interest in it. The send step reads the item from `{{trigger.attributes.<name>}}` and `recommend` attaches similar items that are still available:
+
+```terraform
+resource "bivrotha_journey" "price_drop" {
+  name   = "price-drop"
+  status = "live"
+  definition = jsonencode({
+    entry = {
+      type         = "catalog"
+      catalog      = "shop"
+      change       = "price_dropped"
+      min_drop_pct = 10
+      audience     = { interaction = ["item_saved", "item_added"], window_days = 30 }
+    }
+    start = "tell"
+    steps = {
+      tell = {
+        type        = "send"
+        destination = "email"
+        template    = "price-drop"
+        purpose     = "advertising"
+        data = {
+          item  = "{{trigger.attributes.item_id}}"
+          price = "{{trigger.attributes.price}}"
+          was   = "{{trigger.attributes.previous_price}}"
+        }
+        recommend = { strategy = "similar", limit = 3, anchor = "entry_item" }
+        next      = "done"
+      }
+      done = { type = "exit" }
+    }
+  })
+}
+```
+
 ## Schema
 
 ### Arguments
