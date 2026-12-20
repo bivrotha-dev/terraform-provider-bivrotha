@@ -33,8 +33,9 @@ resource "bivrotha_recommendation_slot" "home" {
 - `rules` (String, Optional) JSON: pin, boost, bury, diversity. A boost or bury entry may carry `op` eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock.
 - `limit` (Number, Optional) Default 10.
 - `timeout_ms` (Number, Optional) Default deadline in milliseconds, 20-5000, for calls to this slot; a request's own `timeoutMs` wins. Unset = none.
-- `flag_key` (String, Optional)
-- `variant_strategies` (String, Optional) JSON: variant -> strategy.
+- `flag_key` (String, Optional) Flag whose variants configure the slot (see `variants`).
+- `variant_strategies` (String, Optional) Deprecated: use `variants`. JSON: variant -> strategy. The server reads it as `variants.<key>.strategy` and still returns it for every variant that has a strategy of its own.
+- `variants` (String, Optional) JSON, per flag variant: what that arm changes in the slot, for example `{treatment = {strategy = "similar", limit = 4, rules = {boost = []}}, holdout = {strategy = "none"}}`. Fields are strategy, filters, rules, preferences, weights and limit; filters and rules replace key by key. Strategy `none` shows nothing (a holdout).
 - `fallbacks` (List of String, Optional) Non-personal strategies tried in order when the slot's strategy finds nothing: `trending`, `popular`, `newest`, `popular_in_segment`, `back_in_stock`, `price_dropped` (at most 5). An empty list tries none. Unset: trending, popular, newest. A request's own `fallbacks` win.
 - `min_items` (Number, Optional) At most `limit`. Fewer items than this answers no items with fallback `below_min`. Unset: 0. A request's own `minItems` wins.
 - `top_up` (Boolean, Optional) `true` fills a list shorter than `limit` from the fallbacks; each added item is marked `fallback`. Unset: false. A request's own `topUp` wins.
