@@ -19,7 +19,7 @@ func newExplainTemplateResource() resource.Resource {
 			"them; another one is a 422 invalid_template). Destroy restores the shipped sentence.",
 		fields: []field{
 			{tf: "locale", api: "locale", required: true, replace: true, desc: "en, es, fr, de, it, pt, nl or ja."},
-			{tf: "code", api: "code", required: true, replace: true, desc: "interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, or rec.<reason code> such as rec.popular."},
+			{tf: "code", api: "code", required: true, replace: true, desc: "interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, aspect_derived, aspect_implied, aspect_affinity, or rec.<reason code> such as rec.popular."},
 			{tf: "other", api: "other", required: true, desc: "The sentence; for a code that names a count, the form for every count but one."},
 			{tf: "one", api: "one", desc: "The sentence for a count of one; only for a code that names a count (interest_events, rec.interest_counted)."},
 		},
