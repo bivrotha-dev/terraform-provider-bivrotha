@@ -26,3 +26,4 @@ resource "bivrotha_preference_centre" "this" {
 - `title`, `logo_url`, `accent`, `background`, `text` (String) Branding; colours as #rrggbb.
 - `theme` (String) light, dark or auto. Default auto.
 - `frame_ancestors` (List of String) https origins allowed to frame the page.
+- `scoring_toggle` (Boolean) Show the 'do not score me' switch (preference `automated_decision_opt_out`) on the page. Unset keeps the stored value; the page shows it unless false.
