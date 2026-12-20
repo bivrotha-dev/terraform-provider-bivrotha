@@ -87,6 +87,7 @@ func generatedResources() []func() resource.Resource {
 		newReportResource,
 		newRetentionPolicyResource,
 		newRightsPolicyResource,
+		newRiskFlagKeyResource,
 		newRoleResource,
 		newSchemaResource,
 		newSchemaSettingsResource,
