@@ -26,11 +26,12 @@ type transformationModel struct {
 	Spec      types.String `tfsdk:"spec"`
 	Source    types.String `tfsdk:"source"`
 	// Where it runs (empty = any) and its place in the chain (ascending, ties by name).
-	PropertyIDs types.Set   `tfsdk:"property_ids"`
-	Sources     types.Set   `tfsdk:"sources"`
-	Connectors  types.Set   `tfsdk:"connectors"`
-	Order       types.Int64 `tfsdk:"order"`
-	Version     types.Int64 `tfsdk:"version"`
+	PropertyIDs types.Set    `tfsdk:"property_ids"`
+	Sources     types.Set    `tfsdk:"sources"`
+	Connectors  types.Set    `tfsdk:"connectors"`
+	Order       types.Int64  `tfsdk:"order"`
+	Scope       types.String `tfsdk:"scope"`
+	Version     types.Int64  `tfsdk:"version"`
 }
 
 // emptySet is the default of a scope: the transformation applies to every value.
@@ -62,6 +63,8 @@ func (r *transformationResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Description: "Connector catalog ids it applies to; empty = every connector."},
 			"order": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(100),
 				Description: "Place in the chain: ascending, ties by name (0 to 10000)."},
+			"scope": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("ingest"),
+				Description: "`ingest` (default) rewrites the event before it is stored; `destination` runs for one destination only, at delivery, named by that destination's `transformation`. A destination-scoped transformation cannot set property_ids, sources or connectors."},
 			"version": schema.Int64Attribute{Computed: true, Description: "Active version."},
 		},
 	}
@@ -73,6 +76,9 @@ func (m *transformationModel) fill(ctx context.Context, row map[string]any) {
 	m.Spec = jsonValue(m.Spec, row["spec"])
 	for k, set := range map[string]*types.Set{"propertyIds": &m.PropertyIDs, "sources": &m.Sources, "connectors": &m.Connectors} {
 		*set, _ = types.SetValueFrom(ctx, types.StringType, stringList(row, k))
+	}
+	if v, ok := row["scope"].(string); ok && v != "" {
+		m.Scope = types.StringValue(v)
 	}
 	if v, ok := row["order"].(float64); ok {
 		m.Order = types.Int64Value(int64(v))
@@ -89,7 +95,7 @@ func (r *transformationResource) write(ctx context.Context, method, p string, m 
 	}
 	var row map[string]any
 	body := map[string]any{"name": m.Name.ValueString(), "eventName": m.EventName.ValueString(), "kind": m.Kind.ValueString(),
-		"spec": spec, "source": m.Source.ValueString(), "active": true, "order": m.Order.ValueInt64()}
+		"spec": spec, "source": m.Source.ValueString(), "active": true, "order": m.Order.ValueInt64(), "scope": m.Scope.ValueString()}
 	// always sent, empty included: an empty scope means "any" and must clear a scope removed from the config
 	for k, set := range map[string]types.Set{"propertyIds": m.PropertyIDs, "sources": m.Sources, "connectors": m.Connectors} {
 		xs := []string{}

@@ -29,6 +29,7 @@ func generatedResources() []func() resource.Resource {
 		newEventPolicyResource,
 		newExperimentResource,
 		newFlagResource,
+		newFunctionDestinationResource,
 		newHTTPDestinationResource,
 		newHandoffResource,
 		newIdentityKindResource,
