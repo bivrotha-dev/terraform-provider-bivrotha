@@ -22,7 +22,7 @@ func (d *propertyDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 	resp.Schema = schema.Schema{
 		Description: "Looks up a property by id.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{Required: true}, "org_id": c, "niche_node": c, "sharing_mode": c,
+			"id": schema.StringAttribute{Required: true}, "org_id": c, "niche_node": c, "secondary_niche_node": c, "sharing_mode": c,
 			"environment": c, "public_key": c, "created_at": c, "timezone": c, "dashboard_url": c,
 			"domains":         schema.ListAttribute{Computed: true, ElementType: types.StringType},
 			"trusted_proxies": schema.ListAttribute{Computed: true, ElementType: types.StringType},

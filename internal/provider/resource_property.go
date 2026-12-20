@@ -21,14 +21,16 @@ import (
 type propertyResource struct{ base }
 
 type propertyModel struct {
-	ID          types.String `tfsdk:"id"`
-	OrgID       types.String `tfsdk:"org_id"`
-	NicheNode   types.String `tfsdk:"niche_node"`
-	SharingMode types.String `tfsdk:"sharing_mode"`
-	Environment types.String `tfsdk:"environment"`
-	PublicKey   types.String `tfsdk:"public_key"`
-	Domains     types.List   `tfsdk:"domains"`
-	CreatedAt   types.String `tfsdk:"created_at"`
+	ID        types.String `tfsdk:"id"`
+	OrgID     types.String `tfsdk:"org_id"`
+	NicheNode types.String `tfsdk:"niche_node"`
+	// SecondaryNicheNode is a second niche for a property that spans two.
+	SecondaryNicheNode types.String `tfsdk:"secondary_niche_node"`
+	SharingMode        types.String `tfsdk:"sharing_mode"`
+	Environment        types.String `tfsdk:"environment"`
+	PublicKey          types.String `tfsdk:"public_key"`
+	Domains            types.List   `tfsdk:"domains"`
+	CreatedAt          types.String `tfsdk:"created_at"`
 	// DashboardURL (OP-33): where the property is in the dashboard.
 	DashboardURL types.String `tfsdk:"dashboard_url"`
 	// TrustedProxies (ID-8): egress IPs/CIDRs of the customer's own first-party proxy.
@@ -62,12 +64,13 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "A property (site or app). niche_node, sharing_mode, environment, timezone and test_mode update in place. Destroy fails while unrevoked API keys still point at the property.",
 		Attributes: map[string]schema.Attribute{
-			"id":           computedStr("Property id."),
-			"org_id":       computedStr("Owning organization (the provider's org)."),
-			"niche_node":   schema.StringAttribute{Optional: true, Description: "Taxonomy node id (GET /api/v1/network/taxonomy), e.g. commerce.fashion."},
-			"sharing_mode": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private (nothing leaves the org), network (consenting visitors' interests cross) or collab (network plus approved clean rooms). See /docs/network."},
-			"environment":  schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("prod"), Description: "dev, staging or prod."},
-			"public_key":   computedStr("Public key."),
+			"id":                   computedStr("Property id."),
+			"org_id":               computedStr("Owning organization (the provider's org)."),
+			"niche_node":           schema.StringAttribute{Optional: true, Description: "Taxonomy node id (GET /api/v1/network/taxonomy), e.g. commerce.fashion."},
+			"secondary_niche_node": schema.StringAttribute{Optional: true, Description: "A second taxonomy node for a property that spans two niches; network block lists match a property by either niche."},
+			"sharing_mode":         schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("private"), Description: "private (nothing leaves the org), network (consenting visitors' interests cross) or collab (network plus approved clean rooms). See /docs/network."},
+			"environment":          schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("prod"), Description: "dev, staging or prod."},
+			"public_key":           computedStr("Public key."),
 			"domains": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Verified domains.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}},
 			"created_at": computedStr("Creation time."),
@@ -99,6 +102,7 @@ func (r *propertyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 func (m *propertyModel) fill(ctx context.Context, row map[string]any) {
 	m.ID, m.OrgID, m.PublicKey, m.CreatedAt = str(row, "id"), str(row, "orgId"), str(row, "publicKey"), str(row, "createdAt")
 	m.NicheNode, m.SharingMode, m.Environment = str(row, "nicheNode"), str(row, "sharingMode"), str(row, "environment")
+	m.SecondaryNicheNode = str(row, "secondaryNicheNode")
 	m.Timezone = str(row, "timezone")
 	m.DashboardURL = dashboardURL(m.DashboardURL, row)
 	m.Domains, _ = types.ListValueFrom(ctx, types.StringType, stringList(row, "domains"))
@@ -173,6 +177,9 @@ func (r *propertyResource) Create(ctx context.Context, req resource.CreateReques
 	if v := optStr(m.NicheNode); v != nil {
 		body["nicheNode"] = *v
 	}
+	if v := optStr(m.SecondaryNicheNode); v != nil {
+		body["secondaryNicheNode"] = *v
+	}
 	m.proxies(ctx, body)
 	body["testMode"] = m.TestMode.ValueBool()
 	m.zone(body)
@@ -240,9 +247,12 @@ func (r *propertyResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	// null clears the niche node; omitted fields are left alone by the API.
-	body := map[string]any{"sharingMode": m.SharingMode.ValueString(), "environment": m.Environment.ValueString(), "nicheNode": nil}
+	body := map[string]any{"sharingMode": m.SharingMode.ValueString(), "environment": m.Environment.ValueString(), "nicheNode": nil, "secondaryNicheNode": nil}
 	if v := optStr(m.NicheNode); v != nil {
 		body["nicheNode"] = *v
+	}
+	if v := optStr(m.SecondaryNicheNode); v != nil {
+		body["secondaryNicheNode"] = *v
 	}
 	m.proxies(ctx, body)
 	body["testMode"] = m.TestMode.ValueBool()
