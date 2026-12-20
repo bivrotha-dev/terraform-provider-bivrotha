@@ -41,6 +41,12 @@ func newExperimentResource() resource.Resource {
 			{tf: "alpha", api: "alpha", kind: kNumber, def: 0.05, desc: "Significance level."},
 			{tf: "power", api: "power", kind: kNumber, def: 0.8, desc: "Statistical power."},
 			{tf: "auto_rollback", api: "autoRollback", kind: kBool, def: true, desc: "Roll back when a guardrail is breached. Unit item has no guardrails: set it to false."},
+			{tf: "variance_reduction", api: "varianceReduction", kind: kBool, def: true,
+				desc: "Adjust conversion, count and sum metrics by what each person did before their first exposure (CUPED), when there is enough history. Draft only (AJ-84)."},
+			{tf: "end_at", api: "endAt",
+				desc: "Planned end (RFC 3339): the experiment is stopped and its flag switched off at this time. Must be after the start (AJ-83)."},
+			{tf: "stop_at_sample_size", api: "stopAtSampleSize", kind: kBool, def: false,
+				desc: "Stop and switch the flag off as soon as every arm has the planned sample (AJ-83)."},
 			{tf: "analysis", api: "analysis",
 				desc: "sequential (the API default for new experiments): always-valid p-value, peeking is safe; " +
 					"fixed: p-value and interval are withheld until the planned sample."},
