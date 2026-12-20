@@ -17,7 +17,7 @@ import (
 // The provider's types before the one-file-per-resource split; a new one is added here.
 var wantResources = []string{
 	"bivrotha_account_export_schedule", "bivrotha_alert_channel", "bivrotha_alert_rule", "bivrotha_aspect_override", "bivrotha_audience", "bivrotha_catalog", "bivrotha_catalog_feed",
-	"bivrotha_computed_trait", "bivrotha_connector_source", "bivrotha_consent_category_map",
+	"bivrotha_computed_trait", "bivrotha_connector_inbound", "bivrotha_connector_source", "bivrotha_consent_category_map",
 	"bivrotha_consent_settings", "bivrotha_consent_signing_keys", "bivrotha_custom_aspect",
 	"bivrotha_destination", "bivrotha_event_policy", "bivrotha_experiment", "bivrotha_explain_template", "bivrotha_flag",
 	"bivrotha_handoff", "bivrotha_identity_kind", "bivrotha_identity_rules", "bivrotha_interest_alias", "bivrotha_journey", "bivrotha_lookalike_config",

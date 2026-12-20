@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resource `bivrotha_connector_inbound`: the inbound mapping of a signed-envelope source (`inbound` rules by `<object>.<verb>`, `unmapped` drop or keep, `trust_person_id`), applied with PATCH `/api/v1/connectors/{connector}/{sourceKey}`.
 - `bivrotha_member` destroy removes the person from the organization (DELETE `/api/v1/users/{id}`; the API answers 200 with a removal summary, older servers 204, both are accepted). It is refused while the person holds other grants in the org, because the API removes a member with all of them.
 - `bivrotha_org` has `support_access` (`allowed`, `on_approval` or `never`, default `on_approval`): whether Bivrotha staff may ask for time-boxed access to the org. Applying sets it; every request and use is in the audit log as `operator.*`.
 - `bivrotha_warehouse_export` takes `include` (the profile sections each row holds), `include_derived`, `csv_formula_guard` and `contract_version` (the column contract the files follow; changing it moves the export in place).
