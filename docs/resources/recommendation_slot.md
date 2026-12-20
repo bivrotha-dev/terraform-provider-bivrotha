@@ -30,7 +30,7 @@ resource "bivrotha_recommendation_slot" "home" {
 - `catalog` (String, Required)
 - `strategy` (String, Optional) Default `for_you`.
 - `filters` (String, Optional) JSON.
-- `rules` (String, Optional) JSON: pin, boost, bury, diversity. A boost or bury entry may carry `op` eq (default), lt or gt; lt and gt compare numerically on sell_score, price or stock.
+- `rules` (String, Optional) JSON: pin, boost, bury, diversity, affinity, statedPreference, networkInterests. A boost or bury entry takes one matcher: `value`, `values` (any of up to 100), `range` (gte, gt, lte, lt) or `decay` (a half-life such as 14d on createdAt, updatedAt or restockedAt); `op` eq (default), lt or gt compares sell_score, price or stock. `affinity` (price, condition; 0 to 1) lifts the price band and condition the person tends to pick, `statedPreference` (weight 0 to 5, perField) the stated brand and size, and `networkInterests = false` keeps the network out of the ranking, e.g. `jsonencode({boost = [{field = "priceVsReference", range = {lte = 0.8}, weight = 0.5}], networkInterests = false})`.
 - `limit` (Number, Optional) Default 10.
 - `timeout_ms` (Number, Optional) Default deadline in milliseconds, 20-5000, for calls to this slot; a request's own `timeoutMs` wins. Unset = none.
 - `flag_key` (String, Optional) Flag whose variants configure the slot (see `variants`).
