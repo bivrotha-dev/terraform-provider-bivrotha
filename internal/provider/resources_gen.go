@@ -38,6 +38,7 @@ func generatedResources() []func() resource.Resource {
 		newExplainTemplateResource,
 		newFlagResource,
 		newFunctionDestinationResource,
+		newGroupBenchmarkResource,
 		newHTTPDestinationResource,
 		newHandoffResource,
 		newHostnameResource,
