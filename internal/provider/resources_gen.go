@@ -13,6 +13,7 @@ func generatedResources() []func() resource.Resource {
 		newAccountExportScheduleResource,
 		newAlertChannelResource,
 		newAlertRuleResource,
+		newAnalyticsDimensionResource,
 		newAnalyticsDimensionsResource,
 		newAnalyticsMonitorResource,
 		newAnalyticsSettingsResource,

@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resource `bivrotha_analytics_dimension` (AJ-92): one attribute path kept on every stored event, `event` (default `*`) and `path`, over `/api/v1/analytics/dimensions`. It reads the set, adds or removes its own pair and writes it back, so other dimensions stay; import as `<event>:<path>`. `bivrotha_analytics_dimensions` stays the whole list.
 - Resource `bivrotha_lookalike_url_map` (RC-98): the org's URL map for lookalike landing pages (`rules`, at most 200, first match wins), over `/api/v1/lookalike/url-map`.
 - `bivrotha_computed_trait` takes `group_by`, `max_keys`, `k`, `ratio`, `currency` and `convert` (F-P15), `agg = "top_k"` and `"ratio"`, and `window_days = 0` for a lifetime total; `event` and `window_days` are optional in the schema (a ratio has neither; the API still requires them for the other aggregates).
 - Resource `bivrotha_interest_settings` (PF-33, PF-34, PF-37): event weights, private half-lives, what a purchase does to an interest and the event attributes that become private kinds. `bivrotha_profile_change_settings` takes `interest_rules`, `kinds_disabled` and `score_deltas` (PF-106); `bivrotha_property` takes `interest_attributes`.
