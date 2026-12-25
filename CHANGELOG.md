@@ -42,6 +42,10 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking** Resources `bivrotha_flag` and `bivrotha_experiment` (run `terraform state rm` for any in your state), and `variant_strategies` on `bivrotha_recommendation_slot`.
+
 ### Added
 
 - Resources `bivrotha_lookalike_config` and `bivrotha_lookalike_seed`.

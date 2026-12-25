@@ -20,7 +20,7 @@ type Client struct {
 	Org     string
 	HTTP    *http.Client
 
-	// ConfirmEnv is sent as x-confirm-environment on writes (the API wants "prod" for prod-property flag changes).
+	// ConfirmEnv is sent as x-confirm-environment on writes (the API wants "prod" for prod-property changes).
 	ConfirmEnv string
 	// ApprovalID is sent as x-config-approval on writes, so an approval policy lets sensitive
 	// kinds (consent, destinations, connectors, users, handoff) through (CFG-8).

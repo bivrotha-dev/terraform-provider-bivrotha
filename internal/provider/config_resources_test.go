@@ -14,10 +14,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// cfgAPI fakes the config-as-code routes with their real shapes (flags per property, journeys, members, identity rules).
+// cfgAPI fakes the config-as-code routes with their real shapes (journeys, members, identity rules).
 type cfgAPI struct {
 	mu       sync.Mutex
-	flags    map[string]map[string]any // key -> flag
 	journeys []map[string]any
 	members  []map[string]any
 	rules    map[string]any
@@ -26,7 +25,7 @@ type cfgAPI struct {
 }
 
 func newCfgAPI(t *testing.T) (*cfgAPI, *Client) {
-	f := &cfgAPI{flags: map[string]map[string]any{}}
+	f := &cfgAPI{}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	return f, &Client{BaseURL: srv.URL, Token: "tok", Org: org, ConfirmEnv: "prod"}
@@ -42,18 +41,6 @@ func (f *cfgAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&b)
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 	switch {
-	case p == "flags" && r.Method == http.MethodGet:
-		out := []any{}
-		for _, x := range f.flags {
-			out = append(out, x)
-		}
-		reply(out)
-	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodPut:
-		f.flags[strings.TrimPrefix(p, "flags/")] = b
-		reply(b)
-	case strings.HasPrefix(p, "flags/") && r.Method == http.MethodDelete:
-		delete(f.flags, strings.TrimPrefix(p, "flags/"))
-		reply(map[string]any{"key": strings.TrimPrefix(p, "flags/")})
 	case p == "journeys" && r.Method == http.MethodGet:
 		reply(f.journeys)
 	case p == "journeys" && r.Method == http.MethodPost:
@@ -137,58 +124,6 @@ func docRead(t *testing.T, d *docResource, st tfsdk.State) (tfsdk.State, bool) {
 		t.Fatal(resp.Diagnostics)
 	}
 	return resp.State, !resp.State.Raw.IsNull()
-}
-
-func TestFlagResource(t *testing.T) {
-	f, c := newCfgAPI(t)
-	d := docCRUD(t, c, newFlagResource())
-	st := docCreate(t, d, map[string]any{"property_id": "p1", "key": "checkout", "enabled": true,
-		"default_variant": "off", "variants": `[{"key":"on","weight":1}]`, "rollout_pct": 100.0})
-	a := attrs(t, st)
-	if a["id"] != "p1/checkout" || f.flags["checkout"]["rolloutPct"] != 100.0 || f.headers[0] != "prod" {
-		t.Fatalf("create: %v %v %v", a, f.flags, f.headers)
-	}
-	if f.flags["checkout"]["purpose"] != "personalization" || f.flags["checkout"]["bucketBy"] != "subject" {
-		t.Fatalf("purpose and bucket_by default on write: %v", f.flags["checkout"])
-	}
-	if p, ok := f.flags["checkout"]["prerequisites"].([]any); !ok || len(p) != 0 {
-		t.Fatalf("prerequisites default to none on write: %v", f.flags["checkout"])
-	}
-	// AJ-74: prerequisites and an exclusion share go to the API as given.
-	docCreate(t, d, map[string]any{"property_id": "p1", "key": "layered", "enabled": true,
-		"default_variant": "off", "variants": `[{"key":"on","weight":1}]`, "rollout_pct": 100.0,
-		"prerequisites": `[{"flag":"checkout","variant":"on"}]`, "exclusion_group": "pricing", "exclusion_share": 25.0})
-	if l := f.flags["layered"]; l["exclusionGroup"] != "pricing" || l["exclusionShare"] != 25.0 ||
-		len(l["prerequisites"].([]any)) != 1 {
-		t.Fatalf("prerequisites and exclusion: %v", l)
-	}
-	delete(f.flags, "layered")
-	// Drift: someone disables it in the dashboard; read reflects it, variants JSON keeps its text.
-	f.flags["checkout"]["enabled"] = false
-	st, ok := docRead(t, d, st)
-	a = attrs(t, st)
-	if !ok || a["enabled"] != false || a["variants"] != `[{"key":"on","weight":1}]` {
-		t.Fatalf("read: %v", a)
-	}
-	// Import by id seeds the keys.
-	imp, _ := schemaOf(t, d)
-	// Build a fresh map: As hands back the state's own map, so nulling it in place would wipe st.
-	cur := map[string]tftypes.Value{}
-	_ = st.Raw.As(&cur)
-	m := map[string]tftypes.Value{}
-	for k, v := range cur {
-		m[k] = tftypes.NewValue(v.Type(), nil)
-	}
-	m["id"] = tftypes.NewValue(tftypes.String, "p1/checkout")
-	imp.Raw = tftypes.NewValue(st.Raw.Type(), m)
-	if st2, ok := docRead(t, d, imp); !ok || attrs(t, st2)["default_variant"] != "off" {
-		t.Fatalf("import read: %v", attrs(t, st2))
-	}
-	resp := resource.DeleteResponse{State: st}
-	d.Delete(context.Background(), resource.DeleteRequest{State: st}, &resp)
-	if _, ok := docRead(t, d, st); ok || len(f.flags) != 0 {
-		t.Fatalf("not deleted: %v %v %v", f.calls, f.flags, resp.Diagnostics)
-	}
 }
 
 func TestJourneyResource(t *testing.T) {

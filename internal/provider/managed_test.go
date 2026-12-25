@@ -117,10 +117,10 @@ func TestMarkIgnoresAnOlderServer(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL}
-	if err := c.markManaged(context.Background(), "flags", "p/x", nil); err != nil {
+	if err := c.markManaged(context.Background(), "audiences", "p/x", nil); err != nil {
 		t.Fatalf("404 is ignored: %v", err)
 	}
-	if err := c.releaseManaged(context.Background(), "flags", "p/x"); err != nil {
+	if err := c.releaseManaged(context.Background(), "audiences", "p/x"); err != nil {
 		t.Fatalf("404 is ignored: %v", err)
 	}
 }
@@ -159,7 +159,7 @@ func TestDocResourceMarksAndReleases(t *testing.T) {
 func TestUnlockedProviderRegistersUnlocked(t *testing.T) {
 	srv, calls, _ := stateServer(t)
 	c := &Client{BaseURL: srv.URL, Lock: false, Source: "terraform"}
-	if err := c.markManaged(context.Background(), "flags", "p/x", nil); err != nil {
+	if err := c.markManaged(context.Background(), "audiences", "p/x", nil); err != nil {
 		t.Fatal(err)
 	}
 	if (*calls)[0].body["locked"] != false {

@@ -10,7 +10,7 @@ import (
 func newPropertyConversionsResource() resource.Resource {
 	return &docResource{
 		typ:  "property_conversions",
-		desc: "The events that count as a conversion for one property (MK-54), in order; one is primary (the first when none is marked). Attribution, time-to-convert, content, experiments, journeys, lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of the last 90 days. Destroy returns the property to the built-in events (purchase, order_completed, checkout_completed, conversion).",
+		desc: "The events that count as a conversion for one property (MK-54), in order; one is primary (the first when none is marked). Attribution, time-to-convert, content, journeys, lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of the last 90 days. Destroy returns the property to the built-in events (purchase, order_completed, checkout_completed, conversion).",
 		fields: []field{
 			{tf: "property_id", api: "propertyId", required: true, replace: true, desc: "Property id."},
 			{tf: "conversions", api: "conversions", kind: kJSON, required: true, desc: "The list as JSON (use jsonencode): [{event, valueAttr?, primary?}], 1-20 events."},

@@ -117,8 +117,6 @@ var managedKinds = map[string]managedKind{
 	"dashboard":               {"dashboards", keyName},
 	"custom_aspect":           {"customAspects", func(v vals) string { return sv(v, "key") }},
 	"event_policy":            {"eventPolicy", keyProperty},
-	"experiment":              {"experiments", keyName},
-	"flag":                    {"flags", func(v vals) string { return sv(v, "propertyId") + "/" + sv(v, "key") }},
 	"handoff":                 {"handoff", keyProperty},
 	"hostname":                {"hostnames", func(v vals) string { return strings.ToLower(sv(v, "hostname")) }},
 	"identity_kind":           {"identityKinds", keyName},

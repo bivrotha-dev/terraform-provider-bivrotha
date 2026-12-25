@@ -48,7 +48,7 @@ func (p *bivrothaProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			"token":    schema.StringAttribute{Optional: true, Sensitive: true, Description: "API session token sent as `Authorization: Bearer`. Env: BIVROTHA_TOKEN (BIVROTHA_API_TOKEN, NET_API_TOKEN: deprecated aliases)."},
 			"org":      schema.StringAttribute{Optional: true, Description: "Organization id (UUID) all resources are scoped to. Env: BIVROTHA_ORG (NET_ORG is a deprecated alias)."},
 
-			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow flag writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
+			"confirm_environment": schema.StringAttribute{Optional: true, Description: "Set to \"prod\" to allow writes to prod properties (sent as x-confirm-environment). Env: BIVROTHA_CONFIRM_ENV."},
 			"approval_id":         schema.StringAttribute{Optional: true, Description: "Id of an approved config approval (`bivrotha approval request`), sent as x-config-approval so writes to sensitive kinds pass an approval policy. Env: BIVROTHA_CONFIG_APPROVAL."},
 			"config_approval":     schema.StringAttribute{Optional: true, Description: "Alias of approval_id, used when approval_id is unset."},
 			"lock":                schema.BoolAttribute{Optional: true, Description: "Whether the resources this provider manages are locked against edits in the dashboard (409 managed_by_code). Default true. Env: BIVROTHA_LOCK."},
