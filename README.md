@@ -8,6 +8,21 @@ Resources (86): `bivrotha_account_export_schedule`, `bivrotha_api_key`, `bivroth
 Data sources (12): `bivrotha_audiences`, `bivrotha_catalog_owners`, `bivrotha_catalogs`, `bivrotha_computed_traits`, `bivrotha_consent_purposes`, `bivrotha_destinations`, `bivrotha_properties`, `bivrotha_property`, `bivrotha_recommendation_slots`, `bivrotha_schema`, `bivrotha_sources`, `bivrotha_warehouse_connections`.
 <!-- facts:terraform-coverage:terraform:end -->
 
+## Install
+
+Not on the Terraform Registry yet. Build it from the mirror, then point Terraform at the directory holding the binary with a `dev_overrides` block in `~/.terraformrc` (no `terraform init` for this provider):
+
+```bash
+git clone https://github.com/bivrotha-dev/terraform-provider-bivrotha && cd terraform-provider-bivrotha && go build -o terraform-provider-bivrotha .
+```
+
+```hcl
+provider_installation {
+  dev_overrides { "bivrotha/bivrotha" = "/path/to/terraform-provider-bivrotha" }
+  direct {}
+}
+```
+
 ## Usage
 
 ```hcl
