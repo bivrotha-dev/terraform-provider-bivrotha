@@ -19,7 +19,6 @@ func newGroupTokenPolicyResource() resource.Resource {
 			{tf: "group_traits", api: "groupTraits", kind: kStrings, desc: "Group traits a token may read."},
 			{tf: "relationship_fields", api: "relationshipFields", kind: kStrings, desc: "Parts of a relationship read a token may see (default: every event-derived field)."},
 			{tf: "relationship_traits", api: "relationshipTraits", kind: kStrings, desc: "Relationship trait keys a token may read."},
-			{tf: "analytics_attrs", api: "analyticsAttrs", kind: kStrings, desc: "Event attributes a token's analytics may group or filter by."},
 			{tf: "min_count", api: "minCount", kind: kNumber, def: float64(10), desc: "Counts under this are shown as a band, never as a value (1 to 1000)."},
 			{tf: "max_ttl_seconds", api: "maxTtlSeconds", kind: kNumber, def: float64(3600), desc: "The longest lifetime a token may be minted with (60 to 86400)."},
 			{tf: "revoked_before", api: "revokedBefore", def: "", desc: "RFC 3339 time: every token issued at or before it stops working. Empty keeps it unset."},
@@ -38,7 +37,7 @@ func newGroupTokenPolicyResource() resource.Resource {
 		write: func(ctx context.Context, c *Client, v vals, _ vals) (vals, error) {
 			body := vals{
 				"orgId": c.Org, "enabled": v["enabled"], "groupTraits": v["groupTraits"],
-				"relationshipTraits": v["relationshipTraits"], "analyticsAttrs": v["analyticsAttrs"],
+				"relationshipTraits": v["relationshipTraits"],
 				"minCount": v["minCount"], "maxTtlSeconds": v["maxTtlSeconds"],
 			}
 			if f, ok := v["relationshipFields"].([]any); ok && len(f) > 0 {

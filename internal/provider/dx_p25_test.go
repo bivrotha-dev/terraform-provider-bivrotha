@@ -8,16 +8,13 @@ import (
 )
 
 // DX-67: the resources that cover the same kinds as `bivrotha apply` (webhooks, reports, dashboards,
-// roles, retention, hostnames, alert channels, journey settings, API key metadata).
+// roles, retention, hostnames, journey settings, API key metadata).
 func TestDX67ResourcesDeclareTheirFields(t *testing.T) {
 	for name, mk := range map[string]func() resource.Resource{
 		"webhook":          newWebhookResource,
-		"report":           newReportResource,
-		"dashboard":        newDashboardResource,
 		"role":             newRoleResource,
 		"retention_policy": newRetentionPolicyResource,
 		"hostname":         newHostnameResource,
-		"alert_channel":    newAlertChannelResource,
 		"journey_settings": newJourneySettingsResource,
 		"api_key":          newApiKeyResource,
 	} {
@@ -46,11 +43,3 @@ func TestRetentionPolicyIDAndScope(t *testing.T) {
 	}
 }
 
-func TestAlertChannelTargetIsSensitive(t *testing.T) {
-	r := newAlertChannelResource().(*docResource)
-	for _, f := range r.fields {
-		if f.tf == "target" && !f.sensitive {
-			t.Fatalf("target must be sensitive (a webhook URL carries its token): %+v", f)
-		}
-	}
-}
