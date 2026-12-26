@@ -1,0 +1,50 @@
+name: release
+# DX-71: a vX.Y.Z tag publishes the provider to the Terraform Registry and the OpenTofu registry. Both
+# read the GitHub release this workflow makes: a zip per platform, <name>_<version>_SHA256SUMS, its
+# detached GPG signature and the registry manifest. Runs on GitHub-hosted runners only.
+# One-time owner steps (GPG key, registry namespace, secrets, the RELEASE_TERRAFORM variable): the
+# "Terraform provider and Pulumi package" section of the SDK releasing runbook.
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+jobs:
+  test:
+    if: vars.RELEASE_TERRAFORM == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go vet ./... && go test ./...
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: CHANGELOG has an entry for the tag, with its migration and deprecation notes
+        run: |
+          node .github/promote.mjs guard "${GITHUB_REF_NAME#v}"
+          node .github/promote.mjs notes "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+        env: { BREAKING_ACK: "${{ vars.BREAKING_ACK }}" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - id: gpg
+        uses: crazy-max/ghaction-import-gpg@v6
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.PASSPHRASE }}
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean --release-notes=${{ runner.temp }}/notes.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GPG_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/*_SHA256SUMS
+            dist/*_manifest.json
