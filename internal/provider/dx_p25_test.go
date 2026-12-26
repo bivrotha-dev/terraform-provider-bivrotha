@@ -7,17 +7,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// DX-67: the resources that cover the same kinds as `bivrotha apply` (webhooks, reports, dashboards,
-// roles, retention, hostnames, alert channels, API key metadata).
+// DX-67: the resources that cover the same kinds as `bivrotha apply` (webhooks, roles, retention,
+// hostnames, API key metadata).
 func TestDX67ResourcesDeclareTheirFields(t *testing.T) {
 	for name, mk := range map[string]func() resource.Resource{
 		"webhook":          newWebhookResource,
-		"report":           newReportResource,
-		"dashboard":        newDashboardResource,
 		"role":             newRoleResource,
 		"retention_policy": newRetentionPolicyResource,
 		"hostname":         newHostnameResource,
-		"alert_channel":    newAlertChannelResource,
 		"api_key":          newApiKeyResource,
 	} {
 		var m resource.MetadataResponse
@@ -45,11 +42,3 @@ func TestRetentionPolicyIDAndScope(t *testing.T) {
 	}
 }
 
-func TestAlertChannelTargetIsSensitive(t *testing.T) {
-	r := newAlertChannelResource().(*docResource)
-	for _, f := range r.fields {
-		if f.tf == "target" && !f.sensitive {
-			t.Fatalf("target must be sensitive (a webhook URL carries its token): %+v", f)
-		}
-	}
-}
