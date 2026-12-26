@@ -8,7 +8,7 @@ import (
 )
 
 // DX-67: the resources that cover the same kinds as `bivrotha apply` (webhooks, reports, dashboards,
-// roles, retention, hostnames, alert channels, journey settings, API key metadata).
+// roles, retention, hostnames, alert channels, API key metadata).
 func TestDX67ResourcesDeclareTheirFields(t *testing.T) {
 	for name, mk := range map[string]func() resource.Resource{
 		"webhook":          newWebhookResource,
@@ -18,7 +18,6 @@ func TestDX67ResourcesDeclareTheirFields(t *testing.T) {
 		"retention_policy": newRetentionPolicyResource,
 		"hostname":         newHostnameResource,
 		"alert_channel":    newAlertChannelResource,
-		"journey_settings": newJourneySettingsResource,
 		"api_key":          newApiKeyResource,
 	} {
 		var m resource.MetadataResponse

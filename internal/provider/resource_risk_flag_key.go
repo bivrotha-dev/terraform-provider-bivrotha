@@ -10,7 +10,7 @@ import (
 func newRiskFlagKeyResource() resource.Resource {
 	return &docResource{
 		typ:  "risk_flag_key",
-		desc: "A risk flag key (MK-102): whether its observed entries are hidden from audiences, journeys and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.",
+		desc: "A risk flag key (MK-102): whether its observed entries are hidden from audiences and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.",
 		fields: []field{
 			{tf: "key", api: "key", required: true, replace: true, desc: "Lower-case letters, digits and _, starting with a letter; 64 characters at most."},
 			{tf: "inert", api: "inert", kind: kBool, def: true, desc: "true: observed entries are kept on the profile but not read by audiences until corroborated. false: the first signal counts."},

@@ -4,7 +4,6 @@ resource "bivrotha_event_policy" "shop" {
   pii_mode    = "redact"
   session_timeout_seconds = 900
   late_events = jsonencode({
-    journeysMaxAgeSeconds     = 3600
     destinationsMaxAgeSeconds = 3600
   })
   rules = jsonencode({

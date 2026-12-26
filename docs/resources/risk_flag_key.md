@@ -2,12 +2,12 @@
 page_title: "bivrotha_risk_flag_key Resource - bivrotha"
 subcategory: ""
 description: |-
-  A risk flag key (MK-102): whether its observed entries are hidden from audiences, journeys and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.
+  A risk flag key (MK-102): whether its observed entries are hidden from audiences and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.
 ---
 
 # bivrotha_risk_flag_key (Resource)
 
-A risk flag key (MK-102): whether its observed entries are hidden from audiences, journeys and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.
+A risk flag key (MK-102): whether its observed entries are hidden from audiences and predictions until a risk_flag_corroborated event confirms one. A key the organization never lists is inert. Deleting it makes the key inert again; entries already on profiles stay.
 
 API: GET/PUT/DELETE `/api/v1/profiles/flag-keys`.
 

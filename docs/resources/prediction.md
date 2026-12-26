@@ -51,11 +51,10 @@ resource "bivrotha_prediction" "next" {
 - `epochs` (Number, Optional) Defaults to 200.
 - `holdout_pct` (Number, Optional) Defaults to 20.
 - `min_examples` (Number, Optional) Defaults to 100.
-- `kind` (String, Optional) `value`, `next_event`, `uplift`, `time_to_event` (days until the event of `label`, with the chance of it within 7 to 90 days) or `category` (the `label_attribute` value of the next event of `label`); leave it out for the yes-or-no model. The other kinds score people only.
+- `kind` (String, Optional) `value`, `next_event`, `time_to_event` (days until the event of `label`, with the chance of it within 7 to 90 days) or `category` (the `label_attribute` value of the next event of `label`); leave it out for the yes-or-no model. The other kinds score people only.
 - `target` (String, Optional) kind `value`: JSON (use `jsonencode`) `{type = "sum", event, path}`, `{type = "days_to_next", event}` or `{type = "revenue", currency}` (the net revenue, purchases less refunds, in one currency; without `currency` the org's main one; the horizon is up to 365 days).
 - `label_attribute` (String, Optional) kind `category`: the top-level attribute of the label event whose value the model predicts (default `category`).
 - `classes` (List of String, Optional) kind `next_event`: 2 to 20 events; the model says which comes first.
-- `uplift` (String, Optional) kind `uplift`: JSON `{journey_id, goal_event}` of a journey with `holdout_pct`.
 - `label` (String, Optional) What the model predicts as JSON (use `jsonencode`): `{any_of = [{event, where = [{path, op, value}]}], absent}`. Positive when the person does any listed event (with its conditions) within the horizon, or none of them with `absent`.
 - `anchor_event` (String, Optional) Score each person from their own first occurrence of this event (or the milestone of this key) instead of from the same moment for everyone; needs `anchor_observe_hours`. A yes-or-no person model only.
 - `anchor_observe_hours` (Number, Optional) With `anchor_event`: the hours after the anchor the features are read from (1 to 720). A person is scored once this window has closed, while the horizon is still open.

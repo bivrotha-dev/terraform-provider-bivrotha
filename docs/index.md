@@ -1,7 +1,7 @@
 ---
 page_title: "Bivrotha Provider"
 description: |-
-  Manage Bivrotha workspace configuration (properties, sources, destinations, audiences, schemas, transformations, flags, predictions, journeys, identity rules, handoff, warehouse models, members, connector sources) as code.
+  Manage Bivrotha workspace configuration (properties, sources, destinations, audiences, schemas, transformations, flags, predictions, identity rules, handoff, warehouse models, members, connector sources) as code.
 ---
 
 # Bivrotha Provider

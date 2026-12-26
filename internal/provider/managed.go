@@ -121,8 +121,6 @@ var managedKinds = map[string]managedKind{
 	"hostname":                {"hostnames", func(v vals) string { return strings.ToLower(sv(v, "hostname")) }},
 	"identity_kind":           {"identityKinds", keyName},
 	"identity_rules":          {"identityRules", keyConst("default")},
-	"journey":                 {"journeys", keyName},
-	"journey_settings":        {"journeySettings", keyConst("default")},
 	"lookalike_config":        {"lookalike", keyConst("default")},
 	"lookalike_url_map":       {"lookalikeUrlMap", keyConst("default")},
 	"member":                  {"users", func(v vals) string { return sv(v, "email") + "@" + orElse(sv(v, "propertyId"), "*") }},

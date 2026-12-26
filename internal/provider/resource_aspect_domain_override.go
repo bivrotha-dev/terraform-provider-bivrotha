@@ -19,7 +19,7 @@ func newAspectDomainOverrideResource() resource.Resource {
 			"aspect of it that has no override of its own, or open a restricted domain (risk_fraud, trust_safety) " +
 			"to personalisation as its controller. A restricted domain is kept for security and analytics; " +
 			"personalization lets it enter lookalike vectors and affinities, and purposes must also list " +
-			"personalization_site for audiences, journeys and predictions to read it for personalisation. " +
+			"personalization_site for audiences and predictions to read it for personalisation. " +
 			"The whole setting is replaced on each apply. Destroy removes it: the standard purposes apply again.",
 		fields: []field{
 			{tf: "domain", api: "domain", required: true, replace: true, desc: "The aspect domain, e.g. risk_fraud."},

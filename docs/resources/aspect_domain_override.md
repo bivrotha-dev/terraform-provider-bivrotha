@@ -11,7 +11,7 @@ This org's setting for a whole aspect domain: switch the domain off, set the pur
 that has no override of its own, or open a restricted domain (`risk_fraud`, `trust_safety`) to
 personalisation as its controller. A restricted domain is kept for security and analytics. `personalization`
 lets it enter lookalike vectors and affinities; `purposes` must also list `personalization_site` for
-audiences, journeys, predictions and flags to read it for personalisation. The whole setting is replaced on
+audiences, predictions and flags to read it for personalisation. The whole setting is replaced on
 each apply. Destroy removes it: the standard purposes apply again.
 
 API: PUT/DELETE `/api/v1/aspects/domains/{domain}/override`, read via GET `/api/v1/aspects/domains` (`override: null` = no setting).

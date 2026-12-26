@@ -14,10 +14,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// cfgAPI fakes the config-as-code routes with their real shapes (journeys, members, identity rules).
+// cfgAPI fakes the config-as-code routes with their real shapes (members, identity rules).
 type cfgAPI struct {
 	mu       sync.Mutex
-	journeys []map[string]any
 	members  []map[string]any
 	rules    map[string]any
 	headers  []string
@@ -41,21 +40,6 @@ func (f *cfgAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&b)
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 	switch {
-	case p == "journeys" && r.Method == http.MethodGet:
-		reply(f.journeys)
-	case p == "journeys" && r.Method == http.MethodPost:
-		f.journeys = append(f.journeys, map[string]any{"id": "j1", "name": b["name"], "status": "draft", "definition": nil})
-		reply(map[string]any{"id": "j1"})
-	case strings.HasPrefix(p, "journeys/"):
-		for _, j := range f.journeys {
-			if b["definition"] != nil {
-				j["definition"] = b["definition"]
-			}
-			if b["status"] != nil {
-				j["status"] = b["status"]
-			}
-		}
-		reply(map[string]any{})
 	case p == "users" && r.Method == http.MethodGet:
 		reply(f.members)
 	case p == "users" && r.Method == http.MethodPost:
@@ -126,19 +110,6 @@ func docRead(t *testing.T, d *docResource, st tfsdk.State) (tfsdk.State, bool) {
 	return resp.State, !resp.State.Raw.IsNull()
 }
 
-func TestJourneyResource(t *testing.T) {
-	f, c := newCfgAPI(t)
-	d := docCRUD(t, c, newJourneyResource())
-	st := docCreate(t, d, map[string]any{"name": "welcome", "status": "live", "definition": `{"steps":[]}`})
-	if attrs(t, st)["id"] != "j1" || f.journeys[0]["status"] != "live" {
-		t.Fatalf("create: %v %v", attrs(t, st), f.journeys)
-	}
-	resp := resource.DeleteResponse{State: st}
-	d.Delete(context.Background(), resource.DeleteRequest{State: st}, &resp)
-	if f.journeys[0]["status"] != "paused" || len(resp.Diagnostics.Warnings()) != 1 {
-		t.Fatalf("destroy should pause with a warning: %v", f.journeys)
-	}
-}
 
 func TestMemberAndIdentityRules(t *testing.T) {
 	f, c := newCfgAPI(t)

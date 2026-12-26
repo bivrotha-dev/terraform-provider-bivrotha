@@ -2,12 +2,12 @@
 page_title: "bivrotha_preference_topic Resource - bivrotha"
 subcategory: ""
 description: |-
-  A topic the preference centre offers (MK-89). People switch it on or off per channel; a journey send step names it. A required topic is transactional: it ignores a pause and a topic opt-out. Bivrotha sets no defaults: choose each channel yourself.
+  A topic the preference centre offers (MK-89). People switch it on or off per channel. A required topic is transactional: it ignores a pause and a topic opt-out. Bivrotha sets no defaults: choose each channel yourself.
 ---
 
 # bivrotha_preference_topic (Resource)
 
-A topic the preference centre offers (MK-89). People switch it on or off per channel; a journey send step names it. A required topic is transactional: it ignores a pause and a topic opt-out. Bivrotha sets no defaults: choose each channel yourself.
+A topic the preference centre offers (MK-89). People switch it on or off per channel. A required topic is transactional: it ignores a pause and a topic opt-out. Bivrotha sets no defaults: choose each channel yourself.
 
 API: GET/PUT `/api/v1/preferences/topics` (the API replaces the whole registry in one call; the resource reads, edits and writes it back).
 

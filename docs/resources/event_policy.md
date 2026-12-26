@@ -22,7 +22,6 @@ resource "bivrotha_event_policy" "shop" {
   pii_mode    = "redact"
   session_timeout_seconds = 900
   late_events = jsonencode({
-    journeysMaxAgeSeconds     = 3600
     destinationsMaxAgeSeconds = 3600
   })
   rules = jsonencode({
@@ -52,8 +51,7 @@ resource "bivrotha_event_policy" "shop" {
 - `session_timeout_seconds` (Number, Optional) Inactivity in seconds that ends a session, 60 to 86400 (default 1800). See [Sessions](/docs/concepts/sessions).
 - `late_events` (String (JSON), Optional) When an old event is late and what it may trigger (EV-25),
   written with `jsonencode`: `lateAfterSeconds` (60 to 86400, default 3600), `action` (`mark` or
-  `profile_only`), `journeysMaxAgeSeconds` (60 to 34128000; replaces `lateAfterSeconds`: an event
-  older than this starts no journey) and `destinationsMaxAgeSeconds` (60 to 34128000; an event older
+  `profile_only`) and `destinationsMaxAgeSeconds` (60 to 34128000; an event older
   than this is not sent to ads, crm, chat or automation destinations; unset or `null` = no limit).
   See [Late events](/docs/concepts/late-events).
 - `unknown_events` (String, Optional) What to do with an event no schema covers: `allow`, `warn`,

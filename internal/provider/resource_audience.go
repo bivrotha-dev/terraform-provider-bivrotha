@@ -36,7 +36,7 @@ type audienceModel struct {
 	ExitGraceSecs  types.Int64 `tfsdk:"exit_grace_secs"`
 	// Description (AJ-21): up to 500 characters of text saved with the audience.
 	Description types.String `tfsdk:"description"`
-	// ForceDestroy (AJ-21): delete although a live journey, export or audience still uses it.
+	// ForceDestroy (AJ-21): delete although a live export or audience still uses it.
 	ForceDestroy types.Bool `tfsdk:"force_destroy"`
 	// Emit (AJ-17) says how a change is applied; the API does not store it, so state keeps what was configured.
 	Emit types.String `tfsdk:"emit"`
@@ -100,8 +100,8 @@ func (r *audienceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"enter_after_secs": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must match before entering (0 = at once, at most 604800). A person who stops matching sooner never enters and no audience_entered is sent."},
 			"exit_grace_secs":  schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Description: "Seconds a person must stop matching before leaving (0 = at once, at most 604800). A person who matches again sooner never leaves and no audience_exited is sent."},
 			"description":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Description: "What the audience is for, up to 500 characters."},
-			"force_destroy":    schema.BoolAttribute{Optional: true, Description: "Delete the audience on destroy although a live journey, an export or another audience still uses it (the API answers 409 audience_in_use otherwise). Only the destroy reads it."},
-			"emit":             schema.StringAttribute{Optional: true, Description: "all (default) or none. With none, a change to the definition is applied to everyone already in or out of the audience without audience_entered / audience_exited, destination messages or journeys. Not stored by the API."},
+			"force_destroy":    schema.BoolAttribute{Optional: true, Description: "Delete the audience on destroy although a live export or another audience still uses it (the API answers 409 audience_in_use otherwise). Only the destroy reads it."},
+			"emit":             schema.StringAttribute{Optional: true, Description: "all (default) or none. With none, a change to the definition is applied to everyone already in or out of the audience without audience_entered / audience_exited or destination messages. Not stored by the API."},
 		},
 	}
 }

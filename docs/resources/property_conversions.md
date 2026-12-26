@@ -7,7 +7,7 @@ description: |-
 
 # bivrotha_property_conversions (Resource)
 
-The events that count as a conversion for one property (MK-54), in order; one is primary (the first when none is marked). Attribution, time-to-convert, content, experiments, journeys, lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of the last 90 days. Destroy returns the property to the built-in events (purchase, order_completed, checkout_completed, conversion).
+The events that count as a conversion for one property (MK-54), in order; one is primary (the first when none is marked). Attribution, time-to-convert, content, experiments, lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of the last 90 days. Destroy returns the property to the built-in events (purchase, order_completed, checkout_completed, conversion).
 
 API: GET/PUT/DELETE `/api/v1/analytics/conversions`.
 

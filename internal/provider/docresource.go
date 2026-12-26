@@ -25,7 +25,7 @@ import (
 )
 
 // docResource is a resource described by data instead of a hand-written model: the config-as-code kinds
-// (flags, predictions, journeys, identity rules, handoff, warehouse models, members, connector sources) are
+// (flags, predictions, identity rules, handoff, warehouse models, members, connector sources) are
 // small documents with uneven API shapes, so each declares its fields and four API functions and shares the
 // CRUD plumbing here. Values cross the API as map[string]any keyed by API field name.
 

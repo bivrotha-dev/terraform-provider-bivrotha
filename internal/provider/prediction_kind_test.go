@@ -8,7 +8,7 @@ func TestPredictionResourceTakesTheKindFields(t *testing.T) {
 	if !ok {
 		t.Fatal("not a docResource")
 	}
-	want := map[string]fieldKind{"kind": kString, "target": kJSON, "classes": kStrings, "uplift": kJSON}
+	want := map[string]fieldKind{"kind": kString, "target": kJSON, "classes": kStrings}
 	for _, f := range r.fields {
 		if k, ok := want[f.tf]; ok {
 			if f.kind != k || f.required {

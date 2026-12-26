@@ -8,8 +8,8 @@ description: |-
 # bivrotha_lookalike_seed (Resource)
 
 A lookalike seed: the people new visitors are compared with, from a segment, audience, uploaded list or
-predicate (at least 50 members). Use it in audiences as `lookalike("<name>", 90)` and in journeys with the
-`lookalike` condition. `best_customers` is built in and not managed here. Any change recreates the seed.
+predicate (at least 50 members). Use it in audiences as `lookalike("<name>", 90)`.
+`best_customers` is built in and not managed here. Any change recreates the seed.
 
 API: GET/POST/DELETE `/api/v1/lookalike/seeds`.
 

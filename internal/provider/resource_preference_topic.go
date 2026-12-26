@@ -29,8 +29,8 @@ func putTopics(ctx context.Context, c *Client, rows []map[string]any) error {
 func newPreferenceTopicResource() resource.Resource {
 	return &docResource{
 		typ: "preference_topic",
-		desc: "A topic the preference centre offers (MK-89). People switch it on or off per channel; a journey " +
-			"send step names it. A required topic is transactional: it ignores a pause and a topic opt-out. " +
+		desc: "A topic the preference centre offers (MK-89). People switch it on or off per channel. " +
+			"A required topic is transactional: it ignores a pause and a topic opt-out. " +
 			"Bivrotha sets no defaults: choose each channel yourself.",
 		fields: []field{
 			{tf: "key", api: "key", required: true, replace: true, desc: "Topic key: lower-case letters, digits and underscores, at most 48."},
