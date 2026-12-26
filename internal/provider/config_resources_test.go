@@ -16,11 +16,11 @@ import (
 
 // cfgAPI fakes the config-as-code routes with their real shapes (members, identity rules).
 type cfgAPI struct {
-	mu       sync.Mutex
-	members  []map[string]any
-	rules    map[string]any
-	headers  []string
-	calls    []string
+	mu      sync.Mutex
+	members []map[string]any
+	rules   map[string]any
+	headers []string
+	calls   []string
 }
 
 func newCfgAPI(t *testing.T) (*cfgAPI, *Client) {
@@ -109,7 +109,6 @@ func docRead(t *testing.T, d *docResource, st tfsdk.State) (tfsdk.State, bool) {
 	}
 	return resp.State, !resp.State.Raw.IsNull()
 }
-
 
 func TestMemberAndIdentityRules(t *testing.T) {
 	f, c := newCfgAPI(t)

@@ -41,4 +41,3 @@ func TestRetentionPolicyIDAndScope(t *testing.T) {
 		t.Fatalf("fromID: %v", back)
 	}
 }
-

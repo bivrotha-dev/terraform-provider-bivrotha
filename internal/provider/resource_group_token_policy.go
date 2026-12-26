@@ -38,7 +38,7 @@ func newGroupTokenPolicyResource() resource.Resource {
 			body := vals{
 				"orgId": c.Org, "enabled": v["enabled"], "groupTraits": v["groupTraits"],
 				"relationshipTraits": v["relationshipTraits"],
-				"minCount": v["minCount"], "maxTtlSeconds": v["maxTtlSeconds"],
+				"minCount":           v["minCount"], "maxTtlSeconds": v["maxTtlSeconds"],
 			}
 			if f, ok := v["relationshipFields"].([]any); ok && len(f) > 0 {
 				body["relationshipFields"] = f
